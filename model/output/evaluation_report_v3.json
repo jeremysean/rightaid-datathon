@@ -39,36 +39,457 @@
     "edu_x_listrik"
   ],
   "n_features": 34,
-  "n_train": 912000,
+  "n_train": 820800,
+  "n_validation": 91200,
   "n_test": 228000,
+  "error_definitions": {
+    "exclusion_error": "eligible households the method misses / all eligible households",
+    "inclusion_error": "non-eligible households the method selects / all non-eligible households"
+  },
   "task1_eligibility": {
     "model": "XGBoost binary:logistic (bottom-40 eligibility)",
     "target": "bottom40 = desil_kesejahteraan_aktual <= 4",
-    "roc_auc": 0.9797,
-    "accuracy": 0.9214,
-    "f1_binary": 0.9035,
-    "precision": 0.8878,
-    "recall": 0.9198,
-    "best_threshold": 0.4466,
-    "best_iteration": 471
+    "roc_auc": 0.9796,
+    "accuracy": 0.9217,
+    "f1_binary": 0.9031,
+    "precision": 0.8935,
+    "recall": 0.9129,
+    "best_threshold": 0.4733,
+    "best_iteration": 465
   },
   "task2_anomaly": {
-    "roc_auc": 0.9987,
-    "f1_binary": 0.9279,
-    "accuracy": 0.9929,
-    "best_threshold": 0.9337,
-    "best_iteration": 627
+    "roc_auc": 0.9986,
+    "f1_binary": 0.9269,
+    "accuracy": 0.9928,
+    "best_threshold": 0.9288,
+    "best_iteration": 475
   },
   "pmt_vs_ml": {
     "pmt_accuracy": 0.852,
-    "ml_accuracy": 0.9214,
+    "ml_accuracy": 0.9217,
     "pmt_f1": 0.817,
-    "ml_f1": 0.9035,
-    "pmt_exclusion_error_pct": 6.96,
-    "ml_exclusion_error_pct": 3.21,
-    "pmt_inclusion_error_pct": 7.83,
-    "ml_inclusion_error_pct": 4.65,
-    "pmt_anomaly_exclusion_pct": 70.7,
-    "ml_anomaly_exclusion_pct": 1.21
+    "ml_f1": 0.9031,
+    "pmt_precision": 0.8084,
+    "pmt_recall": 0.8259,
+    "pmt_exclusion_error_pct": 17.41,
+    "ml_exclusion_error_pct": 8.71,
+    "pmt_inclusion_error_pct": 13.05,
+    "ml_inclusion_error_pct": 7.25,
+    "pmt_anomaly_exclusion_pct": 69.64,
+    "ml_anomaly_exclusion_pct": 1.1
+  },
+  "by_scenario": {
+    "bencana": {
+      "pmt": {
+        "exclusion_error_pct": 19.79,
+        "inclusion_error_pct": 14.6
+      },
+      "ml": {
+        "exclusion_error_pct": 5.4,
+        "inclusion_error_pct": 9.16
+      }
+    },
+    "normal": {
+      "pmt": {
+        "exclusion_error_pct": 12.98,
+        "inclusion_error_pct": 10.13
+      },
+      "ml": {
+        "exclusion_error_pct": 13.5,
+        "inclusion_error_pct": 4.26
+      }
+    },
+    "phk": {
+      "pmt": {
+        "exclusion_error_pct": 19.42,
+        "inclusion_error_pct": 14.43
+      },
+      "ml": {
+        "exclusion_error_pct": 7.26,
+        "inclusion_error_pct": 8.34
+      }
+    }
+  },
+  "by_province": {
+    "Aceh": {
+      "pmt": {
+        "exclusion_error_pct": 16.52,
+        "inclusion_error_pct": 12.31
+      },
+      "ml": {
+        "exclusion_error_pct": 8.24,
+        "inclusion_error_pct": 7.54
+      }
+    },
+    "Bali": {
+      "pmt": {
+        "exclusion_error_pct": 18.89,
+        "inclusion_error_pct": 12.58
+      },
+      "ml": {
+        "exclusion_error_pct": 8.26,
+        "inclusion_error_pct": 7.44
+      }
+    },
+    "Banten": {
+      "pmt": {
+        "exclusion_error_pct": 19.93,
+        "inclusion_error_pct": 13.43
+      },
+      "ml": {
+        "exclusion_error_pct": 10.24,
+        "inclusion_error_pct": 6.54
+      }
+    },
+    "Bengkulu": {
+      "pmt": {
+        "exclusion_error_pct": 15.85,
+        "inclusion_error_pct": 12.53
+      },
+      "ml": {
+        "exclusion_error_pct": 8.91,
+        "inclusion_error_pct": 6.85
+      }
+    },
+    "DI Yogyakarta": {
+      "pmt": {
+        "exclusion_error_pct": 14.37,
+        "inclusion_error_pct": 16.22
+      },
+      "ml": {
+        "exclusion_error_pct": 8.09,
+        "inclusion_error_pct": 7.68
+      }
+    },
+    "DKI Jakarta": {
+      "pmt": {
+        "exclusion_error_pct": 20.94,
+        "inclusion_error_pct": 13.9
+      },
+      "ml": {
+        "exclusion_error_pct": 9.99,
+        "inclusion_error_pct": 9.29
+      }
+    },
+    "Gorontalo": {
+      "pmt": {
+        "exclusion_error_pct": 17.21,
+        "inclusion_error_pct": 12.02
+      },
+      "ml": {
+        "exclusion_error_pct": 7.71,
+        "inclusion_error_pct": 7.35
+      }
+    },
+    "Jambi": {
+      "pmt": {
+        "exclusion_error_pct": 17.38,
+        "inclusion_error_pct": 12.31
+      },
+      "ml": {
+        "exclusion_error_pct": 9.51,
+        "inclusion_error_pct": 6.91
+      }
+    },
+    "Jawa Barat": {
+      "pmt": {
+        "exclusion_error_pct": 15.85,
+        "inclusion_error_pct": 17.65
+      },
+      "ml": {
+        "exclusion_error_pct": 9.12,
+        "inclusion_error_pct": 7.23
+      }
+    },
+    "Jawa Tengah": {
+      "pmt": {
+        "exclusion_error_pct": 18.05,
+        "inclusion_error_pct": 13.47
+      },
+      "ml": {
+        "exclusion_error_pct": 8.75,
+        "inclusion_error_pct": 8.25
+      }
+    },
+    "Jawa Timur": {
+      "pmt": {
+        "exclusion_error_pct": 16.47,
+        "inclusion_error_pct": 13.84
+      },
+      "ml": {
+        "exclusion_error_pct": 9.66,
+        "inclusion_error_pct": 6.24
+      }
+    },
+    "Kalimantan Barat": {
+      "pmt": {
+        "exclusion_error_pct": 17.94,
+        "inclusion_error_pct": 12.1
+      },
+      "ml": {
+        "exclusion_error_pct": 9.32,
+        "inclusion_error_pct": 7.43
+      }
+    },
+    "Kalimantan Selatan": {
+      "pmt": {
+        "exclusion_error_pct": 16.1,
+        "inclusion_error_pct": 13.75
+      },
+      "ml": {
+        "exclusion_error_pct": 8.72,
+        "inclusion_error_pct": 7.38
+      }
+    },
+    "Kalimantan Tengah": {
+      "pmt": {
+        "exclusion_error_pct": 14.9,
+        "inclusion_error_pct": 14.54
+      },
+      "ml": {
+        "exclusion_error_pct": 8.31,
+        "inclusion_error_pct": 7.55
+      }
+    },
+    "Kalimantan Timur": {
+      "pmt": {
+        "exclusion_error_pct": 24.86,
+        "inclusion_error_pct": 14.72
+      },
+      "ml": {
+        "exclusion_error_pct": 9.16,
+        "inclusion_error_pct": 7.54
+      }
+    },
+    "Kalimantan Utara": {
+      "pmt": {
+        "exclusion_error_pct": 18.34,
+        "inclusion_error_pct": 11.82
+      },
+      "ml": {
+        "exclusion_error_pct": 9.25,
+        "inclusion_error_pct": 7.3
+      }
+    },
+    "Kepulauan Bangka Belitung": {
+      "pmt": {
+        "exclusion_error_pct": 21.32,
+        "inclusion_error_pct": 14.87
+      },
+      "ml": {
+        "exclusion_error_pct": 10.58,
+        "inclusion_error_pct": 7.75
+      }
+    },
+    "Kepulauan Riau": {
+      "pmt": {
+        "exclusion_error_pct": 20.95,
+        "inclusion_error_pct": 13.81
+      },
+      "ml": {
+        "exclusion_error_pct": 10.1,
+        "inclusion_error_pct": 7.65
+      }
+    },
+    "Lampung": {
+      "pmt": {
+        "exclusion_error_pct": 15.42,
+        "inclusion_error_pct": 15.79
+      },
+      "ml": {
+        "exclusion_error_pct": 8.34,
+        "inclusion_error_pct": 8.2
+      }
+    },
+    "Maluku": {
+      "pmt": {
+        "exclusion_error_pct": 16.94,
+        "inclusion_error_pct": 11.86
+      },
+      "ml": {
+        "exclusion_error_pct": 8.86,
+        "inclusion_error_pct": 6.72
+      }
+    },
+    "Maluku Utara": {
+      "pmt": {
+        "exclusion_error_pct": 16.99,
+        "inclusion_error_pct": 12.22
+      },
+      "ml": {
+        "exclusion_error_pct": 8.34,
+        "inclusion_error_pct": 7.2
+      }
+    },
+    "Nusa Tenggara Barat": {
+      "pmt": {
+        "exclusion_error_pct": 18.24,
+        "inclusion_error_pct": 12.38
+      },
+      "ml": {
+        "exclusion_error_pct": 8.74,
+        "inclusion_error_pct": 6.37
+      }
+    },
+    "Nusa Tenggara Timur": {
+      "pmt": {
+        "exclusion_error_pct": 16.69,
+        "inclusion_error_pct": 12.61
+      },
+      "ml": {
+        "exclusion_error_pct": 7.76,
+        "inclusion_error_pct": 6.49
+      }
+    },
+    "Papua": {
+      "pmt": {
+        "exclusion_error_pct": 17.88,
+        "inclusion_error_pct": 11.19
+      },
+      "ml": {
+        "exclusion_error_pct": 8.72,
+        "inclusion_error_pct": 7.3
+      }
+    },
+    "Papua Barat": {
+      "pmt": {
+        "exclusion_error_pct": 16.73,
+        "inclusion_error_pct": 12.09
+      },
+      "ml": {
+        "exclusion_error_pct": 8.18,
+        "inclusion_error_pct": 6.48
+      }
+    },
+    "Papua Barat Daya": {
+      "pmt": {
+        "exclusion_error_pct": 16.0,
+        "inclusion_error_pct": 11.07
+      },
+      "ml": {
+        "exclusion_error_pct": 8.51,
+        "inclusion_error_pct": 7.85
+      }
+    },
+    "Papua Pegunungan": {
+      "pmt": {
+        "exclusion_error_pct": 16.29,
+        "inclusion_error_pct": 10.62
+      },
+      "ml": {
+        "exclusion_error_pct": 7.65,
+        "inclusion_error_pct": 6.11
+      }
+    },
+    "Papua Selatan": {
+      "pmt": {
+        "exclusion_error_pct": 16.4,
+        "inclusion_error_pct": 12.39
+      },
+      "ml": {
+        "exclusion_error_pct": 7.85,
+        "inclusion_error_pct": 7.51
+      }
+    },
+    "Papua Tengah": {
+      "pmt": {
+        "exclusion_error_pct": 17.68,
+        "inclusion_error_pct": 11.11
+      },
+      "ml": {
+        "exclusion_error_pct": 8.14,
+        "inclusion_error_pct": 7.32
+      }
+    },
+    "Riau": {
+      "pmt": {
+        "exclusion_error_pct": 17.85,
+        "inclusion_error_pct": 13.58
+      },
+      "ml": {
+        "exclusion_error_pct": 9.13,
+        "inclusion_error_pct": 7.08
+      }
+    },
+    "Sulawesi Barat": {
+      "pmt": {
+        "exclusion_error_pct": 17.54,
+        "inclusion_error_pct": 11.85
+      },
+      "ml": {
+        "exclusion_error_pct": 7.94,
+        "inclusion_error_pct": 7.8
+      }
+    },
+    "Sulawesi Selatan": {
+      "pmt": {
+        "exclusion_error_pct": 17.18,
+        "inclusion_error_pct": 13.53
+      },
+      "ml": {
+        "exclusion_error_pct": 8.71,
+        "inclusion_error_pct": 7.18
+      }
+    },
+    "Sulawesi Tengah": {
+      "pmt": {
+        "exclusion_error_pct": 16.34,
+        "inclusion_error_pct": 11.99
+      },
+      "ml": {
+        "exclusion_error_pct": 7.59,
+        "inclusion_error_pct": 6.95
+      }
+    },
+    "Sulawesi Tenggara": {
+      "pmt": {
+        "exclusion_error_pct": 16.25,
+        "inclusion_error_pct": 12.44
+      },
+      "ml": {
+        "exclusion_error_pct": 8.78,
+        "inclusion_error_pct": 7.08
+      }
+    },
+    "Sulawesi Utara": {
+      "pmt": {
+        "exclusion_error_pct": 17.21,
+        "inclusion_error_pct": 13.26
+      },
+      "ml": {
+        "exclusion_error_pct": 9.0,
+        "inclusion_error_pct": 6.43
+      }
+    },
+    "Sumatera Barat": {
+      "pmt": {
+        "exclusion_error_pct": 16.94,
+        "inclusion_error_pct": 12.74
+      },
+      "ml": {
+        "exclusion_error_pct": 8.0,
+        "inclusion_error_pct": 7.47
+      }
+    },
+    "Sumatera Selatan": {
+      "pmt": {
+        "exclusion_error_pct": 14.6,
+        "inclusion_error_pct": 14.49
+      },
+      "ml": {
+        "exclusion_error_pct": 7.99,
+        "inclusion_error_pct": 7.09
+      }
+    },
+    "Sumatera Utara": {
+      "pmt": {
+        "exclusion_error_pct": 16.75,
+        "inclusion_error_pct": 12.92
+      },
+      "ml": {
+        "exclusion_error_pct": 8.56,
+        "inclusion_error_pct": 6.99
+      }
+    }
   }
 }

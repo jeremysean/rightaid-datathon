@@ -53,7 +53,7 @@
 
         <div class="stat-row">
           <div class="stat-item"><div class="val">Rp496,8T</div><div class="lbl">Anggaran perlindungan sosial APBN 2024</div></div>
-          <div class="stat-item"><div class="val">46%</div><div class="lbl">Exclusion error tertinggi yang tercatat</div></div>
+          <div class="stat-item"><div class="val">46%</div><div class="lbl">Penerima bansos tidak tepat sasaran, menurut Bappenas (2024)</div></div>
           <div class="stat-item"><div class="val">24,06 Jt</div><div class="lbl">Penduduk miskin per September 2024</div></div>
         </div>
 
@@ -115,15 +115,15 @@
 
         <div class="divider" style="margin-top:28px;"></div>
         <p style="font-size:.72rem;color:var(--text-3);text-align:center;line-height:1.6;">
-          RightAid &ndash; Platform ML-PMT untuk Perlindungan Sosial Indonesia.<br>Dicoding &times; Microsoft Elevate Datathon 2025.
+          RightAid &ndash; Platform ML-PMT untuk Perlindungan Sosial Indonesia.<br>Dicoding &times; Microsoft Elevate Datathon 2026.
         </p>
       </div>
     </div>
   </div>
 
   <div id="toast-container"></div>
-  <script src="js/data.js?v=3"></script>
-  <script src="js/app.js?v=4"></script>
+  <script src="js/data.js?v=5"></script>
+  <script src="js/app.js?v=5"></script>
   <script>
     function togglePwd() {
       const inp = document.getElementById("password");
@@ -154,17 +154,14 @@
         userData = result.user;
         loginOk = true;
       } catch (apiErr) {
-        // Backend unavailable or credentials rejected — try offline fallback
-        const OFFLINE_USERS = {
-          "guest@rightaid.id":      { name: "Analis Kebijakan", role: "Kemensos RI", password: "guest123" },
-          "guest@rightaid":         { name: "Analis Kebijakan", role: "Kemensos RI", password: "guest123" },
-          "analis@kemensos.go.id":  { name: "Dr. Ratna Dewi",    role: "Kemensos RI", password: "kemensos2025" },
-        };
-        const u = OFFLINE_USERS[email];
-        if (u && u.password === pwd) {
-          userData = { name: u.name, role: u.role, email: email };
+        // No backend: guests replay responses recorded from the real API.
+        const offline = apiErr instanceof TypeError || apiErr.name === "AbortError";
+        if (offline && email === "guest@rightaid.id" && pwd === "guest123") {
+          userData = { name: "Tamu", role: "guest", email: email };
+          App.SESSION.demo = true;
           loginOk = true;
-          App.showToast("Mode offline — backend tidak tersedia.", "default");
+        } else if (offline) {
+          err.textContent = "Backend tidak dapat dihubungi. Gunakan akun tamu untuk melihat demo.";
         }
       }
 
@@ -180,6 +177,7 @@
       // user's uploaded session, province, or scenario.
       App.SESSION.user = userData;
       App.SESSION.lastSessionId = null;
+      App.SESSION.sessionProvince = App.SESSION.sessionScenario = null;
       App.SESSION.province = null;
       App.SESSION.scenario = "normal";
       App.SESSION.generated = false;

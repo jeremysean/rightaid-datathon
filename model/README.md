@@ -1,83 +1,32 @@
-# model/ — Data Pipeline & ML Training
+# Model
 
-> Bagian ini berisi pipeline untuk menghasilkan data sintetis dan melatih model ML.
-> Untuk setup lengkap, lihat [README utama](../README.md).
+Synthetic data, training and evaluation. Results and limitations are in the [main README](../README.md).
 
----
+| File | Purpose |
+|---|---|
+| `province_master_config.json` | Distributions for 38 provinces from Susenas 2025 and DHS 2017 |
+| `regenerate_data.py` | Writes 1,140,000 households: 38 provinces, 3 scenarios, 10,000 each |
+| `rerun_pipeline.py` | Builds features, trains both models, writes the evaluation report |
+| `predict.py` | Scores a table without the API |
+| `main.ipynb`, `modeling.ipynb` | Exploration and modelling notebooks, saved without outputs |
+| `gen_notebook.py`, `gen_modeling_notebook.py` | Scripts that wrote the notebooks |
+| `output/` | Trained models and `evaluation_report_v3.json` |
 
-## Isi Folder
-
-```
-model/
-├── province_master_config.json     # Kalibrasi per provinsi (38 provinsi, BPS Susenas)
-├── regenerate_data.py              # Generator data sintetis (1.14M RT)
-├── rerun_pipeline.py               # Feature engineering + training kedua model
-├── predict.py                      # Inference standalone (tanpa API)
-├── gen_notebook.py                 # (Opsional) generate EDA notebook
-├── gen_modeling_notebook.py        # (Opsional) generate modeling notebook
-└── output/                         # Sebagian di-track git, sebagian tidak
-    ├── xgboost_eligibility_v3.pkl  # ✅ Di-commit (~6.5 MB) — backend butuh ini
-    ├── xgboost_anomaly_v2.pkl      # ✅ Di-commit (~1.5 MB) — backend butuh ini
-    ├── evaluation_report_v3.json   # ✅ Di-commit (~2 KB)
-    ├── eda_metadata.json           # ✅ Di-commit (~1 KB)
-    └── rightaid_processed.parquet  # ❌ Gitignored (35 MB) — regenerate jika perlu
-```
-
-> `.parquet` is gitignored (35 MB, regenerable). `.pkl` files are tracked.
-
----
-
-## Cara Menjalankan Pipeline
-
-**Dari root repo** (bukan dari dalam folder `model/`):
-
-```bash
-# Install dependencies
-pip install xgboost scikit-learn pandas numpy pyarrow shap matplotlib
-
-# Jalankan pipeline (generate + train + evaluate)
-python model/rerun_pipeline.py
-```
-
-> Proses ini memakan waktu ~2 menit.  
-> File `.pkl` output otomatis disimpan ke `model/output/`.
-
----
-
-## Hasil Model
-
-| Task | Metrik | PMT Konvensional | ML (XGBoost) |
-|------|--------|-----------------|--------------|
-| Eligibility (bottom 40%) | AUC | — | **0.9797** |
-| Eligibility | F1 | 0.817 | **0.9035** |
-| Eligibility | Exclusion Error | 6.96% | **3.21%** |
-| Eligibility | Inclusion Error | 7.83% | **4.65%** |
-| Anomaly Detection | AUC | — | **0.9987** |
-| Anomaly Detection | F1 | — | **0.9279** |
-| Anomaly Exclusion Error | | 70.70% | **1.21%** |
-
----
-
-## Data Sintetis
-
-Data dibangkitkan dari distribusi agregat **BPS Susenas** (bukan data individu) menggunakan `regenerate_data.py`.
-
-- **38 provinsi**, 3 skenario per provinsi: `normal`, `phk`, `bencana`
-- **1.14 juta baris** total (~10.000 RT × 3 skenario × 38 provinsi)
-- Variabel berkorelasi dengan pendapatan (bukan independen): pendidikan, sektor pekerjaan, kondisi hunian, dll.
-
-Untuk generate ulang dari awal (biasanya tidak perlu — file `.parquet` sudah ada):
+Run from the repository root:
 
 ```bash
 python model/regenerate_data.py
+python model/rerun_pipeline.py
 ```
 
----
+The first command takes about 15 seconds and the second about 80 seconds on a laptop. The parquet files stay out of git.
 
-## Catatan Teknis
+## Method
 
-- **Target**: `bottom40 = desil_kesejahteraan_aktual <= 4` (40% terbawah = eligible bansos)
-- **34 fitur**: 29 base (housing quality, aset, sosial-ekonomi) + 5 interaction features
-- **Tidak ada data leakage**: `pengeluaran_per_kapita` (pendapatan aktual) dan skor PMT dikecualikan dari fitur
-- **Threshold**: dioptimalkan untuk F1 di test set, tersimpan di dalam `.pkl`
-- **Cross-platform**: semua path menggunakan `pathlib.Path(__file__).parent` — bekerja di Windows & Linux
+- **Target:** spending per person in the bottom 40 percent of the province (`desil_kesejahteraan_aktual <= 4`).
+- **Features:** 34, of which 29 describe the household and 5 are the province and interactions. Spending and the PMT score are excluded.
+- **Split:** 820,800 train, 91,200 validation, 228,000 test, with seed 42. Early stopping and the F1 threshold use the validation part.
+- **Exclusion error:** eligible households missed, divided by all eligible households.
+- **Inclusion error:** non-eligible households selected, divided by all non-eligible households.
+
+The report also holds both errors for each scenario and each province.

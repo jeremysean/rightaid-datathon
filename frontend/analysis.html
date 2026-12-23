@@ -115,7 +115,7 @@
 
             <!-- Status -->
             <div class="status-bar">
-              <span id="data-status" class="badge badge-gray">Belum ada analisis — menampilkan data contoh</span>
+              <span id="data-status" class="badge badge-gray">Belum ada analisis</span>
               <button class="btn btn-secondary btn-sm" onclick="runPredict()" id="btn-rerun" style="display:none;" title="Jalankan ulang model pada data yang sama">
                 <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 4v6h-6M1 20v-6h6"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
                 Analisis Ulang
@@ -133,11 +133,11 @@
           <div class="card-header">
             <div>
               <div class="card-title">Distribusi Targeting Kesejahteraan</div>
-              <div class="card-subtitle">Perbandingan antara data DTSEN aktual dan deteksi model ML-PMT pada desil 1-10</div>
+              <div class="card-subtitle">Semua rumah tangga dan yang dinilai layak oleh ML-PMT, menurut desil aktual</div>
             </div>
             <div style="display:flex;gap:16px;">
-              <div class="legend-item"><div class="legend-sq" style="background:#6B7280;"></div> Kondisi Aktual DTSEN</div>
-              <div class="legend-item"><div class="legend-sq" style="background:#2563EB;"></div> Deteksi ML-PMT</div>
+              <div class="legend-item"><div class="legend-sq" style="background:#6B7280;"></div> Semua rumah tangga</div>
+              <div class="legend-item"><div class="legend-sq" style="background:#2563EB;"></div> Layak menurut ML-PMT</div>
             </div>
           </div>
           <div class="card-body">
@@ -152,7 +152,7 @@
             <div class="card-header">
               <div>
                 <div class="card-title">Kandidat Mis-Targeting Prioritas</div>
-                <div class="card-subtitle">Rumah tangga dengan indikasi anomali tinggi yang membutuhkan verifikasi</div>
+                <div class="card-subtitle">Rumah tangga layak yang terlewat PMT, dan rumah tangga yang terkena guncangan</div>
               </div>
             </div>
             <div class="card-body" style="height:500px;overflow-y:auto;padding-right:8px;" id="candidate-list"></div>
@@ -163,7 +163,7 @@
             <div class="card-header">
               <div>
                 <div class="card-title">Analisis Faktor Risiko (SHAP)</div>
-                <div class="card-subtitle">Faktor penentu mengapa record ini terdeteksi sebagai anomali</div>
+                <div class="card-subtitle">Faktor yang mendorong prediksi kelayakan rumah tangga ini</div>
               </div>
             </div>
             <div class="card-body" style="height:500px;overflow-y:auto;">
@@ -178,8 +178,8 @@
                 <div id="shap-bars" style="margin-bottom:24px;"></div>
                 <div class="divider"></div>
                 <div style="display:flex;flex-direction:column;gap:8px;font-size:.75rem;">
-                  <div class="legend-item"><div class="legend-sq" style="background:#2563EB;"></div> Mendorong prediksi ke arah <strong>TIDAK LAYAK</strong> (Desil Atas)</div>
-                  <div class="legend-item"><div class="legend-sq" style="background:#DC2626;"></div> Mendorong prediksi ke arah <strong>LAYAK BANSOS</strong> (Desil Bawah)</div>
+                  <div class="legend-item"><div class="legend-sq" style="background:#2563EB;"></div> Mendorong prediksi ke arah <strong>LAYAK BANSOS</strong> (Desil Bawah)</div>
+                  <div class="legend-item"><div class="legend-sq" style="background:#DC2626;"></div> Mendorong prediksi ke arah <strong>TIDAK LAYAK</strong> (Desil Atas)</div>
                 </div>
               </div>
             </div>
@@ -191,10 +191,10 @@
   </div>
   
   <div id="toast-container"></div>
-  <script src="js/data.js?v=3"></script>
-  <script src="js/app.js?v=4"></script>
+  <script src="js/data.js?v=5"></script>
+  <script src="js/app.js?v=5"></script>
   <script>
-    // ── State ──────────────────────────────────────────────────────────────────
+    // State
     var currentSessionId = null;
     var currentPredictions = null;
 
@@ -204,7 +204,7 @@
       bencana:{ label: "Dampak Bencana", cls: "badge-red" },
     };
 
-    // ── Init ──────────────────────────────────────────────────────────────────
+    // Init
     document.addEventListener("DOMContentLoaded", function() {
       document.getElementById("sidebar-mount").innerHTML = App.buildSidebar("analysis");
       document.getElementById("topbar-mount").innerHTML  = App.buildTopbar("Analisis Targeting");
@@ -239,7 +239,7 @@
       }
     });
 
-    // â”€â”€ Scenario tabs â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+    // Scenario tabs
     function setScenario(sc, el) {
       window.currentScenario = sc;
       App.SESSION.scenario = sc;
@@ -274,7 +274,7 @@
         el.className = "badge badge-gray";
         el.textContent = (!window.isGuest)
           ? "Belum ada data — unggah file untuk memulai"
-          : "Belum ada analisis — menampilkan data contoh";
+          : "Belum ada analisis, pilih provinsi lalu klik Jalankan Analisis";
         rerun.style.display = "none";
       }
     }
@@ -288,13 +288,8 @@
         renderMetricsFromAPI(currentPredictions);
         renderDecileChartFromAPI(currentPredictions);
         renderCandidatesFromAPI(currentPredictions);
-      } else if (!window.isGuest) {
-        // Real accounts are upload-only — never show synthetic/sample data before a real upload.
-        renderEmptyState();
       } else {
-        renderMetricsDummy(sc);
-        renderDecileChartDummy(sc);
-        renderCandidatesDummy(sc);
+        renderEmptyState();
       }
     }
 
@@ -325,19 +320,9 @@
       document.getElementById("candidate-list").innerHTML =
         '<div style="padding:48px 24px;text-align:center;color:var(--text-3);">' +
         '<p style="font-weight:600;color:var(--text-2);margin-bottom:6px;">Belum ada data</p>' +
-        '<p style="font-size:.85rem;">Unggah data rumah tangga (CSV/JSON) di atas untuk menjalankan analisis.</p></div>';
-    }
-
-    // â”€â”€ Dummy renderers (fallback) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
-    function renderMetricsDummy(sc) {
-      var adj = { normal: [0,0,0,0], phk: [-.06,-.08,.08,.06], bencana: [-.09,-.11,.12,.09] }[sc];
-      var ml = EkoData.ACCURACY_COMPARISON.ml;
-      renderMetricsRaw(
-        (ml.exclusionErr + adj[2] * 100).toFixed(1) + "%",
-        (ml.inclusionErr + adj[3] * 100).toFixed(1) + "%",
-        (ml.f1 + adj[0]).toFixed(2),
-        (ml.auc + adj[1]).toFixed(2)
-      );
+        '<p style="font-size:.85rem;">' + (window.isGuest
+          ? "Pilih provinsi dan skenario di atas, lalu klik Jalankan Analisis."
+          : "Unggah data rumah tangga (CSV/JSON) di atas untuk menjalankan analisis.") + '</p></div>';
     }
 
     function renderMetricsFromAPI(pred) {
@@ -363,36 +348,12 @@
       }).join("");
     }
 
-    function renderDecileChartDummy(sc) {
-      var dist = EkoData.DECILE_DIST[sc];
-      App.drawBarChart(document.getElementById("decile-chart"),
-        ["D1","D2","D3","D4","D5","D6","D7","D8","D9","D10"],
-        [{ data: dist.actual }, { data: dist.ml }],
-        { colors: ["#9CA3AF", "#2563EB"] });
-    }
-
     function renderDecileChartFromAPI(pred) {
       var dist = pred.decile_dist;
-      if (!dist || !dist.ml) return renderDecileChartDummy(window.currentScenario);
       App.drawBarChart(document.getElementById("decile-chart"),
         ["D1","D2","D3","D4","D5","D6","D7","D8","D9","D10"],
         [{ data: dist.actual || dist.pmt }, { data: dist.ml }],
         { colors: ["#9CA3AF", "#2563EB"] });
-    }
-
-    function renderCandidatesDummy(sc) {
-      var data = EkoData.generateHouseholds(App.SESSION.province || "JB", sc, sc === "normal" ? 10 : 25);
-      var candidates = data.filter(function(r) { return Math.abs(r.pmtDecile - r.mlDecile) >= 2 || r.isAnomaly; });
-      candidates.sort(function(a, b) { return Math.abs(b.pmtDecile - b.mlDecile) - Math.abs(a.pmtDecile - a.mlDecile); });
-      renderCandidateList(candidates.slice(0, 15).map(function(c) {
-        return {
-          id: c.id, pmtDecile: c.pmtDecile,
-          mlEligible: c.mlDecile < 5 ? 1 : 0,
-          confidence: c.confidence,
-          isExclusion: c.mlDecile < 5 && c.pmtDecile > 4,
-          isAnomaly: c.isAnomaly
-        };
-      }), null);
     }
 
     function renderCandidatesFromAPI(pred) {
@@ -410,6 +371,7 @@
           mlEligible: mlElig ? 1 : 0,
           confidence: r.confidence || r.prob_eligible || 0.5,
           isExclusion: (mlElig && pmtD > 4),
+          isInclusion: (!mlElig && pmtD <= 4),
           isAnomaly: r.isAnomaly || r.is_anomaly || false
         };
       }), pred.session_id);
@@ -418,16 +380,16 @@
     function renderCandidateList(items, sessionId) {
       if (!items.length) {
         document.getElementById("candidate-list").innerHTML =
-          '<div style="padding:20px;text-align:center;color:var(--text-3);">Tidak ada anomali tinggi terdeteksi.</div>';
+          '<div style="padding:20px;text-align:center;color:var(--text-3);">Tidak ada kandidat pada data ini.</div>';
         return;
       }
       document.getElementById("candidate-list").innerHTML = items.map(function(c) {
         var statusCls = c.isExclusion ? "status-err" : "status-warn";
-        var statusTxt = c.isExclusion ? "Potensi Exclusion" : "Potensi Inclusion";
+        var statusTxt = c.isExclusion ? "Potensi Exclusion" : c.isInclusion ? "Potensi Inclusion" : "Terkena Guncangan";
         var mlElig = (c.mlEligible === 1 || c.mlEligible === true);
         var mlTxt = mlElig
-          ? '<strong style="color:var(--success);">Layak (D&lt;5)</strong>'
-          : '<strong style="color:var(--danger);">Tidak Layak (D&ge;5)</strong>';
+          ? '<strong style="color:var(--success);">Layak</strong>'
+          : '<strong style="color:var(--danger);">Tidak layak</strong>';
         return [
           '<div class="shap-record-item" onclick="selectCandidate(\'' + c.id + '\', ' + c.isExclusion + ', \'' + (sessionId||'') + '\')">',
           '<div class="rec-header">',
@@ -442,7 +404,7 @@
       }).join("");
     }
 
-    // â”€â”€ Generate (API) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+    // Generate (API)
     async function generateAndPredict() {
       var pid = document.getElementById("synth-province-select").value;
       var sc  = window.currentScenario;
@@ -454,10 +416,8 @@
       App.saveSession();
       App.showToast("Generating data untuk " + pid + "...", "default");
       try {
-        var genResp = await App.apiGenerate(pid, sc, (App.SESSION.anomalyPct || 15) / 100, 5000);
+        var genResp = await App.startSession(pid, sc);
         currentSessionId = genResp.session_id;
-        App.SESSION.lastSessionId = currentSessionId;
-        App.saveSession();
         App.showToast("Data siap (" + genResp.total_records + " RT). Memproses prediksi...", "default");
         await runPredict();
       } catch(err) {
@@ -465,7 +425,7 @@
       }
     }
 
-    // â”€â”€ Upload (API) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+    // Upload (API)
     async function uploadAndPredict() {
       var fileInput = document.getElementById("upload-file-input");
       var pid = document.getElementById("upload-province-select").value;
@@ -478,9 +438,8 @@
       try {
         var upResp = await App.apiUpload(fileInput.files[0], pid, sc);
         currentSessionId = upResp.session_id;
-        App.SESSION.lastSessionId = currentSessionId;
         App.SESSION.province = pid;
-        App.saveSession();
+        App.rememberSession(upResp);
         App.showToast("Upload berhasil (" + upResp.total_records + " RT). Memproses prediksi...", "default");
         await runPredict();
       } catch(err) {
@@ -502,7 +461,7 @@
       }
     }
 
-    // â”€â”€ Predict â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+    // Predict
     async function runPredict() {
       if (!currentSessionId) {
         App.showToast("Belum ada sesi. Generate atau Upload data dulu.", "error");
@@ -518,14 +477,14 @@
         renderStatus();
         App.showToast("Analisis selesai!", "success");
       } catch(err) {
-        App.showToast("Analisis gagal: " + err.message + ". Menggunakan data dummy.", "error");
+        App.showToast("Analisis gagal: " + err.message + ". ", "error");
         currentPredictions = null;
         renderAll();
         renderStatus();
       }
     }
 
-    // â”€â”€ SHAP â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+    // SHAP
     async function selectCandidate(id, isExclusion, sessionId) {
       document.querySelectorAll(".shap-record-item").forEach(function(el) { el.classList.remove("selected"); });
       event.currentTarget.classList.add("selected");
@@ -543,7 +502,7 @@
           document.getElementById("shap-record-info").innerHTML =
             '<div style="font-weight:700;margin-bottom:4px;font-size:.9rem;">Record: ' + id + '</div>' +
             '<div style="color:var(--text-2);line-height:1.6;">' +
-            'Model mendeteksi anomali pada profil rumah tangga ini.' +
+            'Peluang layak menurut model: ' + (shapData.prediction * 100).toFixed(0) + '%.' +
             (isExclusion
               ? '<br><strong style="color:var(--danger);">Rekomendasi:</strong> Prioritaskan untuk verifikasi inklusi bansos.'
               : '<br><strong style="color:var(--warning);">Rekomendasi:</strong> Evaluasi ulang kelayakan.') +
@@ -556,20 +515,9 @@
           return;
         } catch(e) {}
       }
-      // Fallback to dummy SHAP
-      var seed = id.charCodeAt(id.length - 1);
-      var shapData = EkoData.SHAP_DEMO.map(function(s) {
-        var mod = (seed % 5) / 10 + 0.8;
-        return { feature: s.feature, value: s.value * mod * (seed % 2 === 0 ? 1 : -1) };
-      }).sort(function(a, b) { return Math.abs(b.value) - Math.abs(a.value); });
       document.getElementById("shap-record-info").innerHTML =
         '<div style="font-weight:700;margin-bottom:4px;font-size:.9rem;">Record: ' + id + '</div>' +
-        '<div style="color:var(--text-2);line-height:1.6;">Data dummy (backend tidak tersedia).' +
-        (isExclusion
-          ? '<br><strong style="color:var(--danger);">Rekomendasi:</strong> Prioritaskan untuk verifikasi.'
-          : '<br><strong style="color:var(--warning);">Rekomendasi:</strong> Evaluasi ulang kelayakan.') +
-        '</div>';
-      App.renderSHAP(document.getElementById("shap-bars"), shapData);
+        '<div style="color:var(--text-2);">Penjelasan untuk record ini tidak dapat dimuat.</div>';
     }
   </script>
 </body>

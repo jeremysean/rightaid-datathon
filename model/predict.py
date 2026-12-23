@@ -8,12 +8,17 @@ Usage:
     results = predict_eligibility(df_raw, model_pack)
     # results has columns: eligible (0/1), prob_eligible (float)
 """
+import json
 import pickle
 import numpy as np
 import pandas as pd
 from pathlib import Path
 
 OUTPUT_DIR = Path(__file__).parent / 'output'
+
+# Same numbering as training: all provinces, sorted by name.
+with open(Path(__file__).parent / 'province_master_config.json', encoding='utf-8') as _f:
+    PROVINCE_INDEX = {name: i for i, name in enumerate(sorted(json.load(_f)))}
 
 EMP_MAP     = {2: 0, 1: 1, 3: 2, 0: 3}
 FLOOR_MAP   = {11:0, 12:1, 21:2, 22:2, 31:3, 32:3, 33:4, 34:4, 35:5, 36:5, 96:1}
@@ -60,7 +65,7 @@ def engineer_features(df_raw: pd.DataFrame) -> pd.DataFrame:
         (df['toilet_quality'] <= 1)
     ).astype(int)
 
-    df['province_id']        = df['province'].astype('category').cat.codes.astype('int32')
+    df['province_id']        = df['province'].map(PROVINCE_INDEX).fillna(-1).astype('int32')
     df['urban_x_pendidikan'] = df['is_urban_bin'] * df['pendidikan_kepala_keluarga']
     df['urban_x_aset_score'] = df['is_urban_bin'] * df['aset_score']
     df['housing_x_assets']   = df['housing_quality_composite'] * df['aset_score']

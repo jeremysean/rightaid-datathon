@@ -97,12 +97,19 @@ STATUS_LABELS = {
 }
 
 
-def generate(province_id: str, scenario: str, anomaly_pct: float, n: int = 10_000) -> pd.DataFrame:
-    # Accept both short code ("JB") and full name ("Jawa Barat")
-    _CODE_TO_NAME = {v: k for k, v in PROVINCE_CODE.items()}
-    province_name = _CODE_TO_NAME.get(province_id, province_id)  # short code → full name
-    if province_name not in MASTER_CONFIG:
+_CODE_TO_NAME = {code: name for name, code in PROVINCE_CODE.items()}
+
+
+def resolve_province(province_id: str) -> str:
+    """Accept a short code ("JB") or a full name ("Jawa Barat") and return the name."""
+    name = _CODE_TO_NAME.get(province_id, province_id)
+    if name not in MASTER_CONFIG:
         raise ValueError(f"Unknown province: {province_id}")
+    return name
+
+
+def generate(province_id: str, scenario: str, anomaly_pct: float, n: int = 10_000) -> pd.DataFrame:
+    province_name = resolve_province(province_id)
 
     rng = np.random.default_rng()
     df = generate_households(province_name, n, scenario, anomaly_pct, rng)

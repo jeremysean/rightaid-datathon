@@ -1,280 +1,193 @@
-# RightAid — ML-PMT Dashboard
+<div align="center">
 
-> **Dicoding × Microsoft Elevate Datathon 2026** · Tema: Ekonomi Digital & Inklusi Keuangan
+<img src="frontend/favicon.svg" width="72" alt="RightAid logo">
 
-RightAid adalah platform analitik berbasis web untuk mendeteksi **mis-targeting** dalam program bantuan sosial Indonesia. Platform ini membandingkan metode Proxy Means Testing (PMT) konvensional dengan model Machine Learning (XGBoost) yang mendeteksi rumah tangga yang seharusnya menerima bansos tetapi tidak terdata (*exclusion error*), dan sebaliknya.
+# RightAid
 
----
+**A dashboard that compares two ways of choosing which Indonesian households receive social aid.**
 
-## Struktur Repositori
+![Python](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)
+![XGBoost](https://img.shields.io/badge/XGBoost-3.2-EC6B23)
+![FastAPI](https://img.shields.io/badge/FastAPI-0.115-009688?logo=fastapi&logoColor=white)
+![SHAP](https://img.shields.io/badge/SHAP-explanations-6E56CF)
+![Azure OpenAI](https://img.shields.io/badge/Azure_OpenAI-optional-0078D4)
 
+2nd place, Datathon, AI Impact Challenge 2026 by Dicoding and Microsoft Elevate
+
+</div>
+
+![RightAid dashboard with national poverty figures, exclusion error for three scenarios, and scores of both methods](docs/images/dashboard.png)
+
+## What it does
+
+Indonesia ranks households for social aid (*bansos*) with proxy means testing (PMT). PMT estimates welfare from housing and assets. It misses some poor households and selects some that are better off.
+
+RightAid scores the same households with PMT and with an XGBoost model, then shows where the two disagree. You pick a province and a scenario: normal conditions, mass layoffs, or a disaster. The interface is in Indonesian.
+
+All household records are synthetic. Household-level aid data is not public, so we generated records from published distributions.
+
+| Why a household was scored this way | Draft policy brief |
+|---|---|
+| ![Decile chart, households to check, and SHAP values for one of them](docs/images/analysis.png) | ![Policy brief for West Java in the mass layoff scenario](docs/images/policy-brief.png) |
+
+## Features
+
+- **Scenarios:** generate 5,000 synthetic households for any of 38 provinces, with or without a simulated shock.
+- **Comparison:** exclusion error, inclusion error and F1 for both methods on the same households.
+- **Households to check:** up to 50 records that PMT missed or that a shock affected, with the SHAP value of each feature.
+- **Your own file:** upload CSV or JSON in the format of a downloadable template.
+- **Policy brief:** a draft in Indonesian, written by Azure OpenAI if you configure it, or filled from a template.
+- **Recorded demo:** without a backend, the guest account replays API responses recorded for West Java.
+
+## How it works
+
+```mermaid
+flowchart LR
+    A[Susenas 2025 spending<br>DHS 2017 housing and assets] --> B[Synthetic households<br>38 provinces, 3 scenarios]
+    B --> C[PMT score]
+    B --> D[XGBoost<br>34 features]
+    C --> E[Compare with the true<br>bottom 40 percent]
+    D --> E
+    D --> F[SHAP]
+    E --> G[Dashboard]
+    F --> G
+    E --> H[Policy brief]
 ```
-elevate-model/
-├── model/              # Pipeline data sintetis + training model ML
-├── backend/            # FastAPI REST API (wraps trained models)
-├── frontend/           # Static web dashboard (HTML + CSS + JS)
-├── .gitignore
-└── README.md           ← kamu di sini
-```
 
----
+A household is eligible when its spending per person is in the bottom 40 percent of its province. The model never sees spending or the PMT score.
 
-## Prasyarat
+### Results
 
-| Tool | Versi minimum |
-|------|--------------|
-| Python | 3.10+ |
-| pip | 23+ |
-| Git | 2.x |
-| (Opsional) Node.js | 18+ (hanya untuk serve frontend via `npx serve`) |
+228,000 synthetic households held out from training:
 
-Tidak ada perbedaan setup antara **Windows** dan **Linux/macOS** — semua path di kode sudah menggunakan `pathlib.Path` yang cross-platform.
+| | PMT | XGBoost |
+|---|---:|---:|
+| Exclusion error: eligible households missed | 17.41% | 8.71% |
+| Inclusion error: non-eligible households selected | 13.05% | 7.25% |
+| F1 | 0.817 | 0.903 |
+| ROC AUC | n/a | 0.980 |
 
----
+The gain in exclusion error comes from the shock scenarios. Under normal conditions the two methods miss a similar share:
 
-## Quickstart (Local Dev)
+| Exclusion error by scenario | PMT | XGBoost |
+|---|---:|---:|
+| Normal | 12.98% | 13.50% |
+| Mass layoffs | 19.42% | 7.26% |
+| Disaster | 19.79% | 5.40% |
 
-### 1. Clone repo
+Among eligible households hit by a simulated shock, PMT misses 69.64% and the model misses 1.10%. A second model flags shocked households, with ROC AUC 0.999 and F1 0.927.
+
+The full report is in [evaluation_report_v3.json](model/output/evaluation_report_v3.json).
+
+> **Correction, December 2026.** Earlier versions of this README gave exclusion errors of 6.96% (PMT) and 3.21% (model). Those figures divided by all households instead of eligible households. The old pipeline also chose its threshold on the test set. The table above fixes both.
+
+## Tech stack
+
+| Part | Built with |
+|---|---|
+| Models | XGBoost, scikit-learn, SHAP, pandas |
+| API | FastAPI, Pydantic, JWT sessions |
+| Frontend | HTML, CSS, JavaScript and canvas charts, no build step |
+| Policy brief | Azure OpenAI, or a built-in template |
+| Hosting files | Dockerfile for the API. The frontend is static files. |
+
+## Quick start
+
+You need Python 3.12. The trained models are in the repository.
 
 ```bash
-git clone https://github.com/<your-org>/elevate-model.git
-cd elevate-model
-```
-
-### 2. Buat virtual environment
-
-```bash
-python -m venv .venv
-
-# Linux / macOS
-source .venv/bin/activate
-
-# Windows (PowerShell)
-.venv\Scripts\Activate.ps1
-
-# Windows (CMD)
-.venv\Scripts\activate.bat
-```
-
-### 3. Install semua dependencies
-
-```bash
-# Model pipeline + backend sekaligus
+git clone https://github.com/jeremysean/rightaid-datathon.git
+cd rightaid-datathon
 pip install -r backend/requirements.txt
-pip install xgboost scikit-learn pandas numpy pyarrow shap scipy matplotlib
-```
-
-### 4. Konfigurasi environment backend
-
-```bash
 cp backend/.env.example backend/.env
+python -m uvicorn main:app --app-dir backend --port 8000
 ```
 
-Buka `backend/.env` dan isi nilai berikut:
-
-```env
-SECRET_KEY=<generate dengan: python -c "import secrets; print(secrets.token_hex(32))">
-RIGHTAID_USERS_JSON=[{"email":"guest@rightaid.id","password":"guest123","name":"Guest Analyst","role":"guest"}]
-
-# Azure OpenAI — opsional (policy brief pakai template fallback kalau kosong)
-AZURE_OPENAI_ENDPOINT=
-AZURE_OPENAI_KEY=
-AZURE_OPENAI_DEPLOYMENT=gpt-4o
-
-# JANGAN isi path di bawah ini — biarkan ter-comment agar config.py
-# resolve otomatis relatif terhadap root repo (works di Windows & Linux)
-# PROVINCE_CONFIG_PATH=
-# MODEL_ELIGIBILITY_PATH=
-# MODEL_ANOMALY_PATH=
-```
-
-> **Catatan cross-platform:** Jangan uncomment atau isi `PROVINCE_CONFIG_PATH`, `MODEL_ELIGIBILITY_PATH`, `MODEL_ANOMALY_PATH` di `.env`. `backend/config.py` sudah resolve path ini secara otomatis menggunakan `pathlib.Path` sehingga bekerja di Windows maupun Linux tanpa perlu diubah.
-
-### 5. Generate model (jika belum ada file `.pkl`)
+In a second terminal:
 
 ```bash
-# Dari root repo
+python -m http.server 5500 --directory frontend
+```
+
+Open http://localhost:5500. The login form already holds the guest account. To see the recorded demo, skip the backend and run only the second command.
+
+| Variable in `backend/.env` | Needed | Purpose |
+|---|---|---|
+| `SECRET_KEY` | Yes | Signs the login token. Replace the example value. |
+| `RIGHTAID_USERS_JSON` | Yes | List of accounts |
+| `AZURE_OPENAI_ENDPOINT`, `AZURE_OPENAI_KEY`, `AZURE_OPENAI_DEPLOYMENT` | No | Policy brief by Azure OpenAI. Leave the endpoint and key empty to use the template. |
+
+To rebuild the data, models and recorded demo:
+
+```bash
+python model/regenerate_data.py
 python model/rerun_pipeline.py
+python backend/scripts/record_demo.py
 ```
 
-Ini akan menghasilkan:
-- `model/output/xgboost_eligibility_v3.pkl` — model eligibility (AUC: 0.9797)
-- `model/output/xgboost_anomaly_v2.pkl` — model anomaly detection (AUC: 0.9987)
-- `model/output/rightaid_processed.parquet` — dataset dengan fitur engineered
-- `model/output/evaluation_report_v3.json` — full metrics
+## API
 
-> Proses ini memakan waktu ~2 menit (1.14M rows, training XGBoost).
+Every route except `/health` and the login needs a bearer token. Interactive docs are at `/docs`.
 
-### 6. Jalankan backend
-
-```bash
-# Dari dalam folder backend/
-cd backend
-python -m uvicorn main:app --reload --port 8000
-```
-
-Backend berjalan di `http://localhost:8000`.  
-Swagger UI: `http://localhost:8000/docs`
-
-### 7. Jalankan frontend
-
-```bash
-# Dari folder frontend/ — cara paling sederhana:
-cd frontend
-python -m http.server 5500
-
-# Atau menggunakan npx serve (Node.js):
-npx serve .
-```
-
-Buka browser: `http://localhost:5500`
-
-Login dengan:
-- Email: `guest@rightaid.id`
-- Password: `guest123`
-
----
-
-## Alur Penggunaan (User Flow)
-
-```
-Login → Dashboard (stats nasional) → Analysis (pilih provinsi + skenario)
-     → Generate Data / Upload CSV → Predict → Lihat SHAP → Policy Brief
-```
-
-1. **Dashboard** — Menampilkan statistik kemiskinan nasional, tren error, dan perbandingan PMT vs ML dari API backend.
-2. **Analysis** — Pilih skenario (Baseline / PHK Massal / Pasca-Bencana), klik **Generate & Predict** untuk menjalankan model secara langsung, atau **Upload CSV** dari data nyata.
-3. **Data Viewer** — Tabel rumah tangga dengan kolom desil PMT vs desil ML. Bila ada sesi aktif, data dimuat dari API.
-4. **Policy Brief** — Generate dokumen rekomendasi kebijakan otomatis (via Azure OpenAI atau template fallback).
-
----
-
-## Deployment ke Azure
-
-Karena arsitektur memisahkan `backend/` dan `model/`, backend **wajib di-deploy menggunakan Docker** agar semua file terangkut.
-
-### 1. Frontend (Azure Static Web Apps)
-Paling mudah dideploy langsung dari GitHub atau via CLI dari root repo:
-```bash
-az staticwebapp create --name rightaid-web --resource-group <Nama-RG> \
-  --source . --app-location "frontend" --login-with-github
-```
-
-### 2. Backend (Web App for Containers)
-Backend harus dibangun sebagai Docker image agar memuat file model(`.pkl`) dari folder `model/output/`.
-
-```bash
-# 1. Build & Push Image ke Azure Container Registry (ACR)
-az acr create --resource-group <Nama-RG> --name rightaidregistry --sku Basic
-az acr build --registry rightaidregistry --image rightaid-api:v1 -f backend/Dockerfile .
-
-# 2. Buat App Service Plan (Linux)
-az appservice plan create --name rightaid-plan --resource-group <Nama-RG> --is-linux --sku B1
-
-# 3. Deploy API menggunakan image dari ACR
-az webapp create --resource-group <Nama-RG> --plan rightaid-plan --name rightaid-api \
-  --container-image-name rightaidregistry.azurecr.io/rightaid-api:v1
-```
-*Catatan: Tambahkan konfigurasi `.env` ke App Service Configuration di portal Azure.*
-
----
-
-## Upload Data Nyata (CSV / JSON)
-
-Selain generate data sintetis, platform mendukung upload data rumah tangga nyata:
-
-1. Di halaman **Analysis**, klik **Download Template** untuk mendapatkan format CSV yang benar.
-2. Isi data sesuai kolom template (lihat [skema kolom](backend/services/data_loader.py)).
-3. Klik **Upload & Predict** — data akan divalidasi, dinormalisasi, lalu dijalankan melalui model ML.
-
-**Endpoint upload:**
-```
-POST /api/upload
-Content-Type: multipart/form-data
-  file        : file .csv atau .json
-  province_id : kode provinsi (contoh: "JB" atau "Jawa Barat")
-  scenario    : "normal" | "phk" | "bencana"
-```
-
----
-
-## API Endpoints
-
-Semua endpoint kecuali `/health` dan `POST /api/auth/login` memerlukan JWT Bearer token.
-
-| Method | Path | Deskripsi |
-|--------|------|-----------|
+| Method | Path | Purpose |
+|---|---|---|
 | `GET` | `/health` | Health check |
-| `POST` | `/api/auth/login` | Login — returns JWT token |
-| `GET` | `/api/stats/national` | Statistik kemiskinan nasional |
-| `GET` | `/api/stats/trend` | Tren exclusion/inclusion error bulanan |
-| `GET` | `/api/model/comparison` | PMT vs ML metrics |
-| `GET` | `/api/provinces` | List 38 provinsi dengan statistik |
-| `POST` | `/api/generate` | Generate dataset sintetis |
-| `POST` | `/api/upload` | Upload CSV/JSON data nyata |
-| `GET` | `/api/upload/template` | Download template CSV |
-| `GET` | `/api/data/{session_id}` | Paginated dataset view |
-| `GET` | `/api/data/{session_id}/export` | Export dataset as CSV |
-| `POST` | `/api/predict/{session_id}` | Jalankan ML inference |
-| `GET` | `/api/shap/{session_id}/{record_id}` | SHAP explanation per record |
-| `POST` | `/api/policy-brief` | Generate policy brief (Azure OpenAI / template fallback) |
+| `POST` | `/api/auth/login` | Get a token |
+| `GET` | `/api/stats/national` | Published national figures |
+| `GET` | `/api/model/comparison` | Stored evaluation of both methods |
+| `GET` | `/api/provinces` | Province figures behind the generator |
+| `POST` | `/api/generate` | Create a synthetic dataset |
+| `GET` | `/api/upload/template` | CSV template |
+| `POST` | `/api/upload` | Load your own CSV or JSON |
+| `POST` | `/api/predict/{session_id}` | Score a dataset with both methods |
+| `GET` | `/api/data/{session_id}` | Read records, with `/export` for CSV |
+| `GET` | `/api/shap/{session_id}/{record_id}` | Explain one prediction |
+| `POST` | `/api/policy-brief` | Draft the brief for a scored dataset |
 
-**Contoh curl (Linux/macOS):**
-```bash
-# 1. Login
-TOKEN=$(curl -s -X POST http://localhost:8000/api/auth/login \
-  -H "Content-Type: application/json" \
-  -d '{"email":"guest@rightaid.id","password":"guest123"}' \
-  | python3 -c "import sys,json; print(json.load(sys.stdin)['token'])")
+## Project structure
 
-# 2. Generate 500 RT di Jawa Barat, skenario PHK
-curl -s -X POST http://localhost:8000/api/generate \
-  -H "Authorization: Bearer $TOKEN" \
-  -H "Content-Type: application/json" \
-  -d '{"province_id":"JB","scenario":"phk","anomaly_pct":0.15,"n":500}'
-
-# 3. Predict (ganti SESSION_ID dengan hasil dari step 2)
-curl -s -X POST http://localhost:8000/api/predict/SESSION_ID \
-  -H "Authorization: Bearer $TOKEN"
+```
+backend/     API, sessions, SHAP, policy brief, tests, demo recorder
+frontend/    Dashboard pages and the recorded demo
+model/       Data generator, training pipeline, trained models, notebooks
+docs/        Images for this README
 ```
 
----
+More detail: [model](model/README.md), [backend](backend/README.md), [frontend](frontend/README.md), and the [dataset documentation](RightAid_Dataset_Documentation.pdf) in Indonesian.
 
-## Struktur Detail
+## Testing
 
-Untuk dokumentasi lebih lanjut per komponen, lihat:
+```bash
+pip install -r backend/requirements-dev.txt
+python -m pytest backend/tests
+```
 
-- [`model/README.md`](model/README.md) — pipeline data sintetis, training, dan evaluasi model
-- [`backend/README.md`](backend/README.md) — arsitektur backend, services, dan Docker
+Nine tests cover the error definitions, province codes, scoring, SHAP, the policy brief template, uploads and the token check. The Azure OpenAI call and the frontend have no automated tests.
 
----
+## Status and limitations
 
-## Hasil Model
+- **Synthetic data only.** We reduced the noise in the generator to make the signal clearer. High scores show that the model learned the generator. They do not show how it would do on real households.
+- **Shocks are easy to spot.** The layoff scenario sets the household head to unemployed, and the model sees employment status. This explains much of its advantage.
+- **Simplified PMT.** The PMT score uses nine weighted items. It is not the official formula.
+- **Uploaded files** without PMT deciles get them from fixed score bands, so they are less exact than for generated data.
+- **Demo security.** Passwords are stored as plain text and any logged-in user who knows a session ID can open that session. Do not upload real household data.
+- **Sessions live in memory** and are lost on restart.
+- **No public deployment** is running at the moment.
 
-| Task | Model | AUC | F1 |
-|------|-------|-----|----|
-| Eligibility (bottom 40%) | XGBoost | **0.9797** | **0.9035** |
-| Anomaly detection | XGBoost | **0.9987** | **0.9279** |
+## Team
 
-**PMT vs ML (exclusion error):**
-- PMT konvensional: **6.96%** eligible household terlewat
-- ML-PMT: **3.21%** eligible household terlewat (↓ 54%)
-- Anomaly exclusion error: PMT **70.7%** → ML **1.21%**
+| Name | Role |
+|---|---|
+| Jeremy Sean Sitranata | Data Science & ML Lead |
+| Takeshi Henderson | Azure & Backend Engineer |
+| Stevan Pohan | Frontend & Visualization Engineer |
 
----
+## Data sources
 
-## Tim
+- [Susenas](https://www.bps.go.id/en), the national socioeconomic survey by Statistics Indonesia (BPS), 2025: spending per person by province.
+- [Indonesia Demographic and Health Survey 2017](https://dhsprogram.com/): housing, assets and household size.
+- BPS releases of 15 January 2025 on [poverty](https://www.bps.go.id/id/pressrelease/2025/01/15/2401/) and the [Gini ratio](https://www.bps.go.id/id/pressrelease/2025/01/15/2399/): national figures on the dashboard.
 
-| Nama | Peran |
-|------|-------|
-| Sean | Data Science & ML Lead |
-| *(anggota 2)* | Azure & Backend Engineer |
-| *(anggota 3)* | Frontend & Visualization Engineer |
+## License
 
----
-
-## Catatan
-
-- Data yang digunakan adalah data **sintetis** yang dibangun dari distribusi agregat BPS Susenas — bukan data individu yang bersifat rahasia.
-- Platform mendukung upload data nyata (CSV/JSON) untuk dianalisis langsung oleh model.
-- Frontend berjalan **offline-first**: jika backend tidak tersedia, semua halaman jatuh ke data dummy EkoData.
+This repository has no open-source license. The copyright belongs to the three authors. Ask us before you use, copy, modify or distribute the code.

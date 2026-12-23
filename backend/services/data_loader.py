@@ -21,6 +21,8 @@ import json
 import numpy as np
 import pandas as pd
 
+from services.data_generator import PROVINCE_CODE, _CODE_TO_NAME
+
 # ── Column definitions ────────────────────────────────────────────────────────
 
 REQUIRED_COLS = [
@@ -93,14 +95,14 @@ ENCODING_NOTES = {
     "urban_rural": "1=Urban, 2=Rural",
     "gender_kepala_keluarga": "1=Laki-laki, 2=Perempuan",
     "pendidikan_kepala_keluarga": "0=Tidak Sekolah, 1=SD, 2=SMP, 3=SMA, 4=Perguruan Tinggi",
-    "status_pekerjaan_kk": "0=Tidak Bekerja, 1=Informal, 2=Tidak Bekerja/Pengangguran, 3=Formal",
+    "status_pekerjaan_kk": "0=Tidak Bekerja, 1=Informal, 2=Formal, 3=Wirausaha",
     "sektor_pekerjaan_kk": "0=Tidak Bekerja, 1=Pertanian, 2=Jasa, 3=Manufaktur, 4=Konstruksi",
     "jenis_lantai": "11=Tanah, 12=Bambu, 21/22=Kayu, 31-34=Semen/Keramik, 35/36=Marmer",
     "jenis_dinding": "11/12=Bambu, 21-24=Kayu, 31-34=Bata/Tembok",
-    "jenis_atap": "11/12=Ijuk/Alang, 21=Asbes, 31-35=Seng/Genteng",
+    "jenis_atap": "11/12=Ijuk/Alang, 31=Seng, 32=Asbes, 33=Genteng",
     "sumber_air_minum": "11/12=Air Kemasan, 13/14=Ledeng, 21=Sumur Bor, 31/32=Sumur Galian",
     "fasilitas_bab": "12=Sendiri Layak, 16/17=Sendiri Sederhana, 21=Bersama, 31=Umum, 51=Tidak Ada",
-    "bahan_bakar_memasak": "1/2=Listrik/Gas Besar, 3/4=Gas 3kg, 5/6=Minyak Tanah, 7-11=Kayu",
+    "bahan_bakar_memasak": "1=Listrik, 2=LPG, 3/4=Gas lain, 5=Minyak Tanah, 6/7=Arang, 8-11=Kayu",
     "daya_listrik_terpasang": "0=Tidak Ada, 450, 900, 1300, 2200 (VA)",
     "electricity": "1=Ada akses listrik, 0=Tidak ada",
     "kepemilikan_motor": "Jumlah motor (0, 1, 2, ...)",
@@ -119,8 +121,8 @@ ENCODING_NOTES = {
 # ── Loaders ───────────────────────────────────────────────────────────────────
 
 def load_csv(file_bytes: bytes) -> pd.DataFrame:
-    """Parse CSV bytes into a DataFrame."""
-    return pd.read_csv(io.BytesIO(file_bytes))
+    """Parse CSV bytes into a DataFrame. Lines that start with # hold the template notes."""
+    return pd.read_csv(io.BytesIO(file_bytes), comment="#")
 
 
 def load_json(file_bytes: bytes) -> pd.DataFrame:
@@ -181,6 +183,7 @@ def normalize_df(
     # Ensure province column exists
     if "province" not in df.columns:
         df["province"] = province_id
+    df["province"] = df["province"].replace(_CODE_TO_NAME)
 
     # Fill optional columns
     for col, default in COL_DEFAULTS.items():
@@ -204,7 +207,7 @@ def normalize_df(
 
     # Add id if missing
     if "id" not in df.columns:
-        code = province_id[:2].upper()
+        code = PROVINCE_CODE.get(province_id, province_id[:2].upper())
         df["id"] = [f"UP-{code}-{i:04d}" for i in range(len(df))]
 
     # Add expenditure (proxy: luas_lantai * 100000 if not present)

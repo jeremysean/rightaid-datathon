@@ -57,7 +57,7 @@
           <div class="card-header">
             <div>
               <div class="card-title">Data Rumah Tangga</div>
-              <div class="card-subtitle">Menampilkan Data profil rumah tangga berdasarkan distribusi BPS Susenas</div>
+              <div class="card-subtitle">100 record pertama dari sesi analisis terakhir</div>
             </div>
             <button class="btn btn-secondary btn-sm" id="btn-export-csv" onclick="exportCSV()">
               <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
@@ -95,8 +95,8 @@
   </div>
   
   <div id="toast-container"></div>
-  <script src="js/data.js?v=3"></script>
-  <script src="js/app.js?v=4"></script>
+  <script src="js/data.js?v=5"></script>
+  <script src="js/app.js?v=5"></script>
   <script>
     document.addEventListener("DOMContentLoaded", function() {
       document.getElementById("sidebar-mount").innerHTML = App.buildSidebar("generator");
@@ -110,7 +110,8 @@
         sel.appendChild(opt);
       });
 
-      if (App.SESSION.province) sel.value = App.SESSION.province;
+      var shown = App.SESSION.sessionProvince || App.SESSION.province;
+      if (shown) sel.value = shown;
       loadProvinceData();
     });
 
@@ -123,8 +124,7 @@
     // The model only returns a binary eligibility (mlEligible) / probability (mlScore),
     // not a 1-10 decile. So the "Desil ML" column shows two classes instead of a single
     // number that would otherwise fall back to a meaningless D5:
-    //   eligible (poor)  -> D<5,  not eligible -> Dâ‰¥5.
-    // Mock/guest rows carry a simulated mlDecile, so we derive the class from that.
+    //   eligible (poor)  -> D<5,  not eligible -> D≥5.
     function getMlClass(r) {
       var eligible;
       var elig = (r.mlEligible !== undefined ? r.mlEligible : r.ml_eligible);
@@ -183,51 +183,45 @@
       App.SESSION.province = pid;
       App.saveSession();
 
-      // Province reference stats are synthetic demo data — guest accounts only.
-      if (App.isGuest()) {
-        var prov = EkoData.PROVINCES.find(function(p) { return p.id === pid; }) || EkoData.PROVINCES[0];
-        document.getElementById("prov-stats-container").innerHTML = [
-          '<div class="prov-stats">',
-          '<div class="prov-stat-item"><div class="lbl">Tingkat Kemiskinan</div><div class="val">'+prov.povertyRate+'%</div></div>',
-          '<div class="prov-stat-item"><div class="lbl">Rasio Gini</div><div class="val">'+prov.giniCoef+'</div></div>',
-          '<div class="prov-stat-item"><div class="lbl">Lantai Tanah</div><div class="val">'+prov.pctFloorDirt+'%</div></div>',
-          '<div class="prov-stat-item"><div class="lbl">Tanpa Listrik</div><div class="val">'+prov.pctNoElec+'%</div></div>',
-          '</div>'
-        ].join("");
-      } else {
-        document.getElementById("prov-stats-container").innerHTML = "";
-      }
+      showProvinceStats(pid);
 
       var sid = App.SESSION.lastSessionId;
-      if (sid) {
-        // Load from API
+      if (sid && App.SESSION.sessionProvince === pid) {
         document.getElementById("table-body").innerHTML = '<tr><td colspan="6" style="text-align:center;padding:40px;color:var(--text-3);">Memuat data dari API...</td></tr>';
         App.fetchData(sid, 1, 100).then(function(resp) {
-          var records = resp.records || [];
-          currentData = records;
-          renderTable(records);
-          App.showToast("Memuat " + records.length + " record dari sesi aktif.", "default");
+          currentData = resp.records || [];
+          renderTable(currentData);
+          App.showToast("Memuat " + currentData.length + " dari " + App.fmtNum(resp.total) + " record sesi aktif.", "default");
         }).catch(function() {
-          loadDummyData(pid);
+          renderEmpty();
         });
       } else {
-        loadDummyData(pid);
+        renderEmpty();
       }
     }
 
-    function loadDummyData(pid) {
-      // Synthetic households are demo data — only for guest accounts.
-      if (!App.isGuest()) {
-        currentData = [];
-        document.getElementById("table-body").innerHTML =
-          '<tr><td colspan="6" style="text-align:center;padding:40px;color:var(--text-3);">' +
-          'Belum ada data. Jalankan analisis atau unggah data pada halaman <a href="analysis.html">Analisis</a>.' +
-          '</td></tr>';
-        return;
-      }
-      var data = EkoData.generateHouseholds(pid, "normal", 15);
-      currentData = data;
-      renderTable(data);
+    function showProvinceStats(pid) {
+      var box = document.getElementById("prov-stats-container");
+      App.fetchProvinces().then(function(list) {
+        var p = list.find(function(x) { return x.id === pid; });
+        var items = [
+          ["Pengeluaran per Kapita", App.fmtRp(p.meanExpenditure)],
+          ["Tinggal di Perkotaan", App.fmtNum(p.urbanPct, 1) + "%"],
+          ["Akses Listrik", App.fmtNum(p.pctElectricity, 1) + "%"],
+          ["Memiliki Motor", App.fmtNum(p.pctMotorcycle, 1) + "%"]
+        ];
+        box.innerHTML = '<div class="prov-stats">' + items.map(function(i) {
+          return '<div class="prov-stat-item"><div class="lbl">' + i[0] + '</div><div class="val">' + i[1] + '</div></div>';
+        }).join("") + '</div><div style="font-size:.72rem;color:var(--text-3);margin-top:8px;">Sumber: Susenas 2025 dan DHS 2017</div>';
+      }).catch(function() { box.innerHTML = ""; });
+    }
+
+    function renderEmpty() {
+      currentData = [];
+      document.getElementById("table-body").innerHTML =
+        '<tr><td colspan="6" style="text-align:center;padding:40px;color:var(--text-3);">' +
+        'Belum ada data untuk provinsi ini. Jalankan analisis pada halaman <a href="analysis.html">Analisis</a>.' +
+        '</td></tr>';
     }
 
     function renderTable(data) {
