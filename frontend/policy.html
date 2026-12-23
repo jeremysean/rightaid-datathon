@@ -78,7 +78,7 @@
             <div class="card-header" style="border-bottom:1px solid var(--border);padding-bottom:16px;">
               <div>
                 <div class="card-title">Preview Dokumen</div>
-                <div class="card-subtitle">Dokumen otomatis menggunakan Azure AI Language</div>
+                <div class="card-subtitle">Azure OpenAI bila dikonfigurasi, selain itu template</div>
               </div>
               <div style="display:flex;gap:8px;">
                 <button class="btn btn-outline btn-sm" id="btn-copy" onclick="copyText()">Salin Teks</button>
@@ -92,7 +92,7 @@
               </div>
               <div id="brief-loading" style="display:none;text-align:center;padding:80px 20px;">
                 <div class="spinner" style="margin:0 auto 16px;"></div>
-                <p style="font-size:.85rem;color:var(--text-2);">AI sedang menyusun narasi...</p>
+                <p style="font-size:.85rem;color:var(--text-2);">Menyusun dokumen...</p>
               </div>
               <div id="brief-content" style="display:none;"></div>
             </div>
@@ -107,8 +107,8 @@
   <div id="print-area"></div>
 
   <div id="toast-container"></div>
-  <script src="js/data.js?v=3"></script>
-  <script src="js/app.js?v=4"></script>
+  <script src="js/data.js?v=5"></script>
+  <script src="js/app.js?v=5"></script>
   <script>
     var currentScen = "";
 
@@ -198,25 +198,25 @@
       var scenLabel = currentScen === "normal" ? "Baseline" : currentScen === "phk" ? "PHK Massal" : "Pasca-Bencana";
 
       var content = "";
-      var title   = "Policy Brief: Analisis Mis-Targeting Bansos â€” " + prov.name + " (" + scenLabel + ")";
+      var title   = "";
 
-      // Try API first
-      var sid = App.SESSION.lastSessionId;
       try {
-        var resp = await App.apiPolicyBrief(sid || null, pid, currentScen);
+        // The brief must describe an analysed session for this province and scenario.
+        var S = App.SESSION;
+        if (!S.lastSessionId || S.sessionProvince !== pid || S.sessionScenario !== currentScen) {
+          if (!App.isGuest()) throw new Error("Unggah data provinsi dan skenario ini di halaman Analisis dahulu.");
+          await App.startSession(pid, currentScen);
+        }
+        await App.apiPredict(S.lastSessionId);
+        var resp = await App.apiPolicyBrief(S.lastSessionId, pid, currentScen);
         content = resp.content;
-        title   = resp.title || title;
+        title   = resp.title;
       } catch(apiErr) {
-        // Fallback: use local templates
-        var template = EkoData.POLICY_TEMPLATES[currentScen];
-        var findings        = template.findings.replace(/{province}/g, prov.name);
-        var demographics    = template.demographics.replace(/{province}/g, prov.name);
-        var recommendations = template.recommendations.replace(/{province}/g, prov.name);
-        content = [
-          "**1. RINGKASAN TEMUAN UTAMA**\n\n" + findings,
-          "\n\n**2. PROFIL DEMOGRAFIS TERDAMPAK**\n\n" + demographics,
-          "\n\n**3. REKOMENDASI TINDAK LANJUT**\n\n" + recommendations
-        ].join("");
+        document.getElementById("brief-loading").style.display = "none";
+        document.getElementById("brief-empty").style.display   = "block";
+        btn.disabled = false;
+        App.showToast("Policy brief gagal dibuat: " + apiErr.message, "error");
+        return;
       }
 
       // Build plain text for clipboard
@@ -231,7 +231,8 @@
           var lvl = h.length + 2;
           return "<h" + lvl + ">" + t + "</h" + lvl + ">";
         })
-        .replace(/\n\n/g, "</p><p>")
+        .replace(/^---$/gm, "")
+        .replace(/\n\n+/g, "</p><p>")
         .replace(/\n/g, "<br>");
 
       var briefHTML = [
@@ -246,7 +247,7 @@
         '<div class="divider"></div>',
         '<div style="font-size:.7rem;color:var(--text-3);text-align:center;">',
         'Dokumen dihasilkan menggunakan RightAid ML-PMT Platform v1.0<br>',
-        'Dicoding \xD7 Microsoft Elevate Datathon 2025',
+        'Dicoding \xD7 Microsoft Elevate Datathon 2026',
         '</div></div>'
       ].join("");
 
@@ -255,7 +256,7 @@
         '<h2>' + title + '</h2>',
         '<div class="print-meta">Provinsi: ' + prov.name + ' &nbsp;|&nbsp; Tanggal: ' + dateStr + ' &nbsp;|&nbsp; Skenario: ' + scenLabel + '</div>',
         '<div>' + htmlContent + '</div>',
-        '<div class="print-footer">RightAid ML-PMT Platform v1.0 &nbsp;|&nbsp; Dicoding &times; Microsoft Elevate Datathon 2025 &nbsp;|&nbsp; ' + dateStr + '</div>'
+        '<div class="print-footer">RightAid ML-PMT Platform v1.0 &nbsp;|&nbsp; Dicoding &times; Microsoft Elevate Datathon 2026 &nbsp;|&nbsp; ' + dateStr + '</div>'
       ].join("");
 
       document.getElementById("brief-loading").style.display  = "none";

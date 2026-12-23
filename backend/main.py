@@ -54,80 +54,89 @@ def logout(_: CurrentUser):
 # ── Static stats ──────────────────────────────────────────────────────────────
 @app.get("/api/stats/national")
 def national_stats(_: CurrentUser):
+    """Published figures: BPS press releases of 15 January 2025 and the 2024 state budget."""
     return {
         "poorPopulation": "24,06 Juta",
         "povertyRate": "8,57%",
         "giniCoef": "0,381",
         "socialBudget": "Rp496,8 T",
-        "exclusionError": "46%",
-        "inclusionError": "23%",
-        "dtsenProgress": 78,
     }
 
 
-@app.get("/api/stats/trend")
-def trend_stats(_: CurrentUser):
-    return [
-        {"month": "Mar 2024", "exclusion": 32.1, "inclusion": 24.3},
-        {"month": "Apr 2024", "exclusion": 31.4, "inclusion": 23.8},
-        {"month": "Mei 2024", "exclusion": 30.8, "inclusion": 23.1},
-        {"month": "Jun 2024", "exclusion": 29.5, "inclusion": 22.6},
-        {"month": "Jul 2024", "exclusion": 28.9, "inclusion": 22.0},
-        {"month": "Agu 2024", "exclusion": 27.3, "inclusion": 21.4},
-        {"month": "Sep 2024", "exclusion": 26.7, "inclusion": 20.9},
-        {"month": "Okt 2024", "exclusion": 25.1, "inclusion": 20.2},
-        {"month": "Nov 2024", "exclusion": 23.8, "inclusion": 19.7},
-        {"month": "Des 2024", "exclusion": 22.4, "inclusion": 19.1},
-    ]
+def _load_report() -> dict:
+    with open(settings.EVALUATION_REPORT_PATH, encoding="utf-8") as f:
+        return json.load(f)
+
+
+EVALUATION = _load_report()
+
+
+def _errors(row: dict) -> dict:
+    return {
+        method: {
+            "exclusionErr": row[method]["exclusion_error_pct"],
+            "inclusionErr": row[method]["inclusion_error_pct"],
+        }
+        for method in ("pmt", "ml")
+    }
 
 
 @app.get("/api/model/comparison")
 def model_comparison(_: CurrentUser):
+    """PMT and the model on the held-out synthetic test set, read from the evaluation report."""
+    cmp_ = EVALUATION["pmt_vs_ml"]
+    task = EVALUATION["task1_eligibility"]
     return {
-        "pmt": {"f1": 0.82, "auc": 0.85, "exclusionErr": 6.96, "inclusionErr": 7.83},
-        "ml":  {"f1": 0.90, "auc": 0.98, "exclusionErr": 3.41, "inclusionErr": 4.45},
+        "nTest": EVALUATION["n_test"],
+        "pmt": {
+            "f1": cmp_["pmt_f1"], "auc": None, "accuracy": cmp_["pmt_accuracy"],
+            "precision": cmp_["pmt_precision"], "recall": cmp_["pmt_recall"],
+            "exclusionErr": cmp_["pmt_exclusion_error_pct"],
+            "inclusionErr": cmp_["pmt_inclusion_error_pct"],
+        },
+        "ml": {
+            "f1": task["f1_binary"], "auc": task["roc_auc"], "accuracy": task["accuracy"],
+            "precision": task["precision"], "recall": task["recall"],
+            "exclusionErr": cmp_["ml_exclusion_error_pct"],
+            "inclusionErr": cmp_["ml_inclusion_error_pct"],
+        },
+        "shock": {
+            "pmtExclusionErr": cmp_["pmt_anomaly_exclusion_pct"],
+            "mlExclusionErr": cmp_["ml_anomaly_exclusion_pct"],
+        },
+        "byScenario": {k: _errors(v) for k, v in EVALUATION["by_scenario"].items()},
+        "byProvince": {k: _errors(v) for k, v in EVALUATION["by_province"].items()},
     }
-
-
-# Official national poverty line (Garis Kemiskinan), BPS Sept 2024 — Rp/capita/month.
-POVERTY_LINE_RP = 595_242
 
 
 @app.get("/api/provinces")
 def list_provinces(_: CurrentUser):
-    import math as _m
-    from scipy.special import erf as _erf
-
+    """Province figures that calibrate the generator: Susenas 2025 spending and DHS 2017 shares."""
     with open(settings.PROVINCE_CONFIG_PATH, encoding="utf-8") as f:
         cfg = json.load(f)
 
-    result = []
-    for name, c in cfg.items():
-        pk    = c.get("pengeluaran_per_kapita", {})
-        mu    = pk.get("lognormal_mu", 14.0)
-        sigma = pk.get("lognormal_sigma", 0.5)
-        mean_rp = pk.get("mean_rp") or round(_m.exp(mu + sigma ** 2 / 2))
-
-        # P(expenditure < poverty line) for a LogNormal(mu, sigma)
-        z = (_m.log(POVERTY_LINE_RP) - mu) / sigma
-        poverty_rate = round(0.5 * (1 + _erf(z / _m.sqrt(2))) * 100, 1)
-        # Exact Gini of a LogNormal distribution = erf(sigma / 2)
-        gini_coef = round(float(_erf(sigma / 2)), 3)
-
-        result.append({
-            "id":            name,
-            "name":          name,
-            "meanExpenditure": int(mean_rp),
-            "povertyRate":   poverty_rate,
-            "giniCoef":      gini_coef,
-            "urbanPct":      round(c.get("urban_pct_dhs", 0.5) * 100, 1),
-            "avgHHSize":     c.get("hh_size_mean", 4.0),
-            "pctMotorcycle": round(c.get("pct_motorcycle", 0.0) * 100, 1),
-            "pctCar":        round(c.get("pct_car", 0.0) * 100, 1),
-            "pctElectricity":round(c.get("pct_electricity", 0.0) * 100, 1),
-        })
-    # Poorest first: lowest mean per-capita expenditure (reliable across all provinces).
+    result = [
+        {
+            "id":              name,
+            "name":            name,
+            "meanExpenditure": int(c["pengeluaran_per_kapita"]["mean_rp"]),
+            "urbanPct":        round(c["urban_pct_dhs"] * 100, 1),
+            "avgHHSize":       c["hh_size_mean"],
+            "pctMotorcycle":   round(c["pct_motorcycle"] * 100, 1),
+            "pctCar":          round(c["pct_car"] * 100, 1),
+            "pctElectricity":  round(c["pct_electricity"] * 100, 1),
+        }
+        for name, c in cfg.items()
+    ]
+    # Lowest mean spending first.
     return sorted(result, key=lambda x: x["meanExpenditure"])
+
+
+def _province_or_400(province_id: str) -> str:
+    try:
+        return data_generator.resolve_province(province_id)
+    except ValueError as exc:
+        raise HTTPException(400, str(exc))
 
 
 # ── Generate ──────────────────────────────────────────────────────────────────
@@ -138,13 +147,14 @@ def generate_data(body: GenerateRequest, _: CurrentUser):
     if body.n < 100 or body.n > 50_000:
         raise HTTPException(400, "n must be between 100 and 50000")
 
-    df = data_generator.generate(body.province_id, body.scenario, body.anomaly_pct, body.n)
-    sid = session_store.create(body.province_id, body.scenario, body.anomaly_pct, df, source="generated")
+    province = _province_or_400(body.province_id)
+    df = data_generator.generate(province, body.scenario, body.anomaly_pct, body.n)
+    sid = session_store.create(province, body.scenario, body.anomaly_pct, df, source="generated")
 
     preview = data_generator.to_records(df.head(5))
     return {
         "session_id": sid,
-        "province_id": body.province_id,
+        "province_id": province,
         "scenario": body.scenario,
         "total_records": len(df),
         "preview": preview,
@@ -160,6 +170,7 @@ async def upload_data(
     scenario: str = Form("normal"),
 ):
     """Upload a CSV or JSON file of household records for ML inference."""
+    province_id = _province_or_400(province_id)
     content = await file.read()
     filename = (file.filename or "").lower()
 
@@ -313,21 +324,18 @@ def generate_policy_brief(body: PolicyBriefRequest, _: CurrentUser):
     if sess.get("predictions") is None:
         raise HTTPException(400, "Run /api/predict first")
 
-    pred   = sess["predictions"]
-    total  = len(sess["df"])
-    elig_n = int(pred["confusion_matrix"]["tp"] + pred["confusion_matrix"]["fn"])
-
+    pred = sess["predictions"]
     stats = {
-        "total_records":   total,
-        "eligible_pct":    elig_n / total * 100,
+        "total_records":     len(sess["df"]),
         "pmt_exclusion_err": pred["metrics_pmt"]["exclusionErr"],
         "ml_exclusion_err":  pred["metrics"]["exclusionErr"],
         "pmt_inclusion_err": pred["metrics_pmt"]["inclusionErr"],
         "ml_inclusion_err":  pred["metrics"]["inclusionErr"],
-        "anomaly_pct":    sess["anomaly_pct"],
-        "ml_f1":          pred["metrics"]["f1"],
-        "ml_auc":         pred["metrics"]["auc"],
-        "pmt_f1":         pred["metrics_pmt"]["f1"],
+        "ml_f1":             pred["metrics"]["f1"],
+        "ml_auc":            pred["metrics"]["auc"],
+        "pmt_f1":            pred["metrics_pmt"]["f1"],
+        **policy_brief.profile_missed(pred["_eng"]),
     }
 
-    return policy_brief.generate(body.province_id, body.scenario, stats)
+    # The numbers belong to the session, so its own province and scenario name the brief.
+    return policy_brief.generate(sess["province_id"], sess["scenario"], stats, sess["source"])

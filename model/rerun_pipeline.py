@@ -14,8 +14,7 @@ import xgboost as xgb
 from sklearn.model_selection import train_test_split
 from sklearn.metrics import (
     accuracy_score, f1_score, classification_report,
-    mean_absolute_error, roc_auc_score, precision_recall_curve,
-    confusion_matrix,
+    precision_recall_curve, precision_score, recall_score, roc_auc_score,
 )
 
 # Resolve paths relative to this script — works on any machine
@@ -138,7 +137,20 @@ y_anomaly  = df_eng['is_anomaly']
     X, y_bottom40, y_anomaly,
     test_size=0.2, random_state=RANDOM_STATE, stratify=y_bottom40
 )
-logger.info('split train=%d test=%d', len(X_train), len(X_test))
+# Early stopping and thresholds use this validation part. The test set is only scored.
+(X_train, X_val,
+ yb_train, yb_val,
+ ya_train, ya_val) = train_test_split(
+    X_train, yb_train, ya_train,
+    test_size=0.1, random_state=RANDOM_STATE, stratify=yb_train
+)
+logger.info('split train=%d val=%d test=%d', len(X_train), len(X_val), len(X_test))
+
+
+def best_f1_threshold(y_true, y_prob):
+    prec, rec, thrs = precision_recall_curve(y_true, y_prob)
+    f1s = 2 * prec * rec / (prec + rec + 1e-9)
+    return float(thrs[f1s[:-1].argmax()])
 
 # === 3. TASK 1 — Binary Eligibility (bottom 40%) ===
 PARAMS_ELIG = dict(
@@ -152,22 +164,18 @@ PARAMS_ELIG = dict(
 )
 logger.info('training_eligibility_model...')
 model_elig = xgb.XGBClassifier(**PARAMS_ELIG)
-model_elig.fit(X_train, yb_train, eval_set=[(X_test, yb_test)], verbose=False)
+model_elig.fit(X_train, yb_train, eval_set=[(X_val, yb_val)], verbose=False)
 
 yb_prob = model_elig.predict_proba(X_test)[:, 1]
 auc_elig = roc_auc_score(yb_test, yb_prob)
 
-# Threshold optimization
-prec, rec, thrs = precision_recall_curve(yb_test, yb_prob)
-f1s = 2 * prec * rec / (prec + rec + 1e-9)
-best_idx = f1s.argmax()
-best_thr = thrs[best_idx] if best_idx < len(thrs) else 0.5
+best_thr = best_f1_threshold(yb_val, model_elig.predict_proba(X_val)[:, 1])
 yb_pred = (yb_prob >= best_thr).astype(int)
 
 acc_elig = accuracy_score(yb_test, yb_pred)
 f1_elig  = f1_score(yb_test, yb_pred, average='binary')
-prec_elig = prec[best_idx]
-rec_elig  = rec[best_idx]
+prec_elig = precision_score(yb_test, yb_pred)
+rec_elig  = recall_score(yb_test, yb_pred)
 
 print(f'\n=== TASK 1 — Eligibility (binary bottom-40, best_iter={model_elig.best_iteration}) ===')
 print(f'  ROC-AUC        : {auc_elig:.4f}')
@@ -200,13 +208,10 @@ PARAMS_ANOM = dict(
 )
 logger.info('training_anomaly...')
 model_anom = xgb.XGBClassifier(**PARAMS_ANOM)
-model_anom.fit(X_train, ya_train, eval_set=[(X_test, ya_test)], verbose=False)
+model_anom.fit(X_train, ya_train, eval_set=[(X_val, ya_val)], verbose=False)
 ya_prob = model_anom.predict_proba(X_test)[:, 1]
 roc = roc_auc_score(ya_test, ya_prob)
-prec_a, rec_a, thrs_a = precision_recall_curve(ya_test, ya_prob)
-f1s_a = 2 * prec_a * rec_a / (prec_a + rec_a + 1e-9)
-best_idx_a = f1s_a.argmax()
-best_thr_a = thrs_a[best_idx_a] if best_idx_a < len(thrs_a) else 0.5
+best_thr_a = best_f1_threshold(ya_val, model_anom.predict_proba(X_val)[:, 1])
 ya_pred = (ya_prob >= best_thr_a).astype(int)
 
 print(f'\n=== TASK 2 — Anomaly (best_iter={model_anom.best_iteration}) ===')
@@ -216,24 +221,34 @@ print(f'  F1 binary      : {f1_score(ya_test, ya_pred):.4f}')
 print(f'  Accuracy       : {accuracy_score(ya_test, ya_pred):.4f}')
 
 with open(OUTPUT_DIR / 'xgboost_anomaly_v2.pkl', 'wb') as f:
-    pickle.dump({'model': model_anom, 'features': MODEL_FEATURES}, f)
+    pickle.dump({'model': model_anom, 'features': MODEL_FEATURES, 'threshold': best_thr_a}, f)
 
 # === 5. PMT vs ML (binary eligibility comparison) ===
 test_idx = X_test.index
 df_ev = df_eng.loc[test_idx, [
-    'desil_kesejahteraan_aktual', 'desil_pmt_konvensional',
+    'province', 'desil_kesejahteraan_aktual', 'desil_pmt_konvensional',
     'bottom40', 'is_anomaly', 'scenario'
 ]].copy()
 df_ev['pmt_eligible'] = (df_ev['desil_pmt_konvensional'] <= 4).astype(int)
 df_ev['ml_eligible']  = yb_pred
 
-# Inclusion/exclusion errors
-# Exclusion error: truly eligible (bottom40=1) but classified as non-eligible
-pmt_excl = ((df_ev['bottom40'] == 1) & (df_ev['pmt_eligible'] == 0)).mean() * 100
-ml_excl  = ((df_ev['bottom40'] == 1) & (df_ev['ml_eligible']  == 0)).mean() * 100
-# Inclusion error: not eligible (bottom40=0) but classified as eligible
-pmt_incl = ((df_ev['bottom40'] == 0) & (df_ev['pmt_eligible'] == 1)).mean() * 100
-ml_incl  = ((df_ev['bottom40'] == 0) & (df_ev['ml_eligible']  == 1)).mean() * 100
+
+def targeting_errors(d, pred_col):
+    """Exclusion error is measured among eligible households, inclusion error among the rest."""
+    eligible = d['bottom40'] == 1
+    return {
+        'exclusion_error_pct': round(float((d.loc[eligible, pred_col] == 0).mean() * 100), 2),
+        'inclusion_error_pct': round(float((d.loc[~eligible, pred_col] == 1).mean() * 100), 2),
+    }
+
+
+def compare(d):
+    return {'pmt': targeting_errors(d, 'pmt_eligible'), 'ml': targeting_errors(d, 'ml_eligible')}
+
+
+overall = compare(df_ev)
+pmt_excl, pmt_incl = overall['pmt'].values()
+ml_excl, ml_incl = overall['ml'].values()
 
 pmt_acc  = accuracy_score(df_ev['bottom40'], df_ev['pmt_eligible'])
 ml_acc   = accuracy_score(df_ev['bottom40'], df_ev['ml_eligible'])
@@ -247,8 +262,8 @@ print(f'  ML  exclusion error                   : {ml_excl:.2f}%')
 print(f'  PMT inclusion error (non-eligible included) : {pmt_incl:.2f}%')
 print(f'  ML  inclusion error                         : {ml_incl:.2f}%')
 
-# Anomaly exclusion
-anom_idx = df_ev[df_ev['is_anomaly'] == 1]
+# Households hit by a simulated shock that are eligible after it
+anom_idx = df_ev[(df_ev['is_anomaly'] == 1) & (df_ev['bottom40'] == 1)]
 pmt_anom_excl = (anom_idx['pmt_eligible'] == 0).mean() * 100
 ml_anom_excl  = (anom_idx['ml_eligible']  == 0).mean() * 100
 print(f'  PMT anomaly exclusion error : {pmt_anom_excl:.2f}%')
@@ -262,7 +277,12 @@ report = {
     "features": MODEL_FEATURES,
     "n_features": len(MODEL_FEATURES),
     "n_train": int(len(X_train)),
+    "n_validation": int(len(X_val)),
     "n_test":  int(len(X_test)),
+    "error_definitions": {
+        "exclusion_error": "eligible households the method misses / all eligible households",
+        "inclusion_error": "non-eligible households the method selects / all non-eligible households",
+    },
     "task1_eligibility": {
         "model": "XGBoost binary:logistic (bottom-40 eligibility)",
         "target": "bottom40 = desil_kesejahteraan_aktual <= 4",
@@ -286,6 +306,8 @@ report = {
         "ml_accuracy": round(ml_acc, 4),
         "pmt_f1": round(pmt_f1, 4),
         "ml_f1": round(f1_elig, 4),
+        "pmt_precision": round(precision_score(df_ev['bottom40'], df_ev['pmt_eligible']), 4),
+        "pmt_recall": round(recall_score(df_ev['bottom40'], df_ev['pmt_eligible']), 4),
         "pmt_exclusion_error_pct": round(pmt_excl, 2),
         "ml_exclusion_error_pct": round(ml_excl, 2),
         "pmt_inclusion_error_pct": round(pmt_incl, 2),
@@ -293,6 +315,8 @@ report = {
         "pmt_anomaly_exclusion_pct": round(pmt_anom_excl, 2),
         "ml_anomaly_exclusion_pct": round(ml_anom_excl, 2),
     },
+    "by_scenario": {s: compare(g) for s, g in df_ev.groupby('scenario')},
+    "by_province": {p: compare(g) for p, g in df_ev.groupby('province')},
 }
 with open(OUTPUT_DIR / 'evaluation_report_v3.json', 'w', encoding='utf-8') as f:
     json.dump(report, f, indent=2, ensure_ascii=False)

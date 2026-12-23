@@ -24,7 +24,7 @@ from sklearn.metrics import (
     precision_recall_curve,
 )
 
-OUTPUT_DIR = Path('/home/takeshi/elevate/output')
+OUTPUT_DIR = Path('output')
 OUTPUT_DIR.mkdir(exist_ok=True)
 
 logging.basicConfig(level=logging.INFO, format='%(asctime)s %(levelname)s %(message)s')
@@ -417,7 +417,7 @@ nb = {
     "nbformat_minor": 5,
 }
 
-with open('/home/takeshi/elevate/modeling.ipynb', 'w') as f:
+with open('modeling.ipynb', 'w') as f:
     json.dump(nb, f, indent=1)
 
 print('Modeling notebook written with', len(cells), 'cells.')

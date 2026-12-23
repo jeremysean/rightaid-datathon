@@ -22,7 +22,7 @@ from pathlib import Path
 from scipy import stats
 import statsmodels.api as sm
 
-OUTPUT_DIR = Path('/home/takeshi/elevate/output')
+OUTPUT_DIR = Path('output')
 OUTPUT_DIR.mkdir(exist_ok=True)
 
 logging.basicConfig(level=logging.INFO, format='%(asctime)s %(levelname)s %(message)s')
@@ -41,7 +41,7 @@ metadata = {
 }
 print('Setup complete. OUTPUT_DIR:', OUTPUT_DIR)""")
 
-C2 = cell("""df = pd.read_parquet('/home/takeshi/elevate/synthetic_all_provinces.parquet')
+C2 = cell("""df = pd.read_parquet('synthetic_all_provinces.parquet')
 print(f'Shape: {df.shape}')
 print(f'Columns: {df.columns.tolist()}')
 df.head()""")
@@ -365,7 +365,7 @@ nb = {
     "nbformat_minor": 5
 }
 
-with open('/home/takeshi/elevate/main.ipynb', 'w') as f:
+with open('main.ipynb', 'w') as f:
     json.dump(nb, f, indent=1)
 
 print('Notebook written with', len(cells), 'cells.')

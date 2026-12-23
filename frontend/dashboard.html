@@ -53,12 +53,12 @@
           <div class="card">
             <div class="card-header">
               <div>
-                <div class="card-title">Tren Error Rate - ML-PMT vs PMT Konvensional</div>
-                <div class="card-subtitle">10 bulan terakhir, nasional</div>
+                <div class="card-title">Exclusion Error per Skenario</div>
+                <div class="card-subtitle">Rumah tangga layak yang terlewat, dalam persen. Data uji sintetis.</div>
               </div>
               <div style="display:flex;gap:12px;">
-                <div class="legend-row"><div class="legend-dot" style="background:#DC2626;"></div> Exclusion Error</div>
-                <div class="legend-row"><div class="legend-dot" style="background:#2563EB;"></div> Inclusion Error</div>
+                <div class="legend-row"><div class="legend-dot" style="background:#9CA3AF;"></div> <span id="legend-a">PMT</span></div>
+                <div class="legend-row"><div class="legend-dot" style="background:#2563EB;"></div> <span id="legend-b">ML-PMT</span></div>
               </div>
             </div>
             <div class="card-body">
@@ -70,10 +70,9 @@
           <div class="card">
             <div class="card-header">
               <div>
-                <div class="card-title">Provinsi Tertinggi Exclusion Error</div>
-                <div class="card-subtitle">Estimasi PMT konvensional, 2024</div>
+                <div class="card-title">Provinsi dengan Exclusion Error PMT Tertinggi</div>
+                <div class="card-subtitle">Data uji sintetis, bukan pengukuran lapangan</div>
               </div>
-              <span class="badge badge-yellow">Perlu Perhatian</span>
             </div>
             <div class="card-body" id="province-ranking"></div>
           </div>
@@ -86,29 +85,29 @@
             <div class="card-header">
               <div>
                 <div class="card-title">Perbandingan Performa Model</div>
-                <div class="card-subtitle">PMT Konvensional vs ML-PMT RightAid, kondisi baseline</div>
+                <div class="card-subtitle">PMT Konvensional vs ML-PMT RightAid, data uji sintetis</div>
               </div>
             </div>
             <div class="card-body">
               <div class="model-compare">
                 <div class="model-col">
                   <div class="model-label pmt">PMT Konvensional</div>
-                  <div class="model-metric"><span class="key">F1-Score</span><span class="val">0.71</span></div>
-                  <div class="model-metric"><span class="key">AUC-ROC</span><span class="val">0.74</span></div>
-                  <div class="model-metric"><span class="key">Exclusion Error</span><span class="val text-danger">28.4%</span></div>
-                  <div class="model-metric"><span class="key">Inclusion Error</span><span class="val text-warning">22.1%</span></div>
-                  <div class="model-metric"><span class="key">Presisi</span><span class="val">0.68</span></div>
-                  <div class="model-metric"><span class="key">Recall</span><span class="val">0.73</span></div>
+                  <div class="model-metric"><span class="key">F1-Score</span><span class="val">—</span></div>
+                  <div class="model-metric"><span class="key">AUC-ROC</span><span class="val">—</span></div>
+                  <div class="model-metric"><span class="key">Exclusion Error</span><span class="val text-danger">—</span></div>
+                  <div class="model-metric"><span class="key">Inclusion Error</span><span class="val text-warning">—</span></div>
+                  <div class="model-metric"><span class="key">Presisi</span><span class="val">—</span></div>
+                  <div class="model-metric"><span class="key">Recall</span><span class="val">—</span></div>
                 </div>
                 <div class="vs-divider"><div class="vs-badge">VS</div></div>
                 <div class="model-col">
                   <div class="model-label ml">ML-PMT RightAid</div>
-                  <div class="model-metric"><span class="key">F1-Score</span><span class="val text-success">0.88</span></div>
-                  <div class="model-metric"><span class="key">AUC-ROC</span><span class="val text-success">0.93</span></div>
-                  <div class="model-metric"><span class="key">Exclusion Error</span><span class="val text-success">14.7%</span></div>
-                  <div class="model-metric"><span class="key">Inclusion Error</span><span class="val text-success">11.3%</span></div>
-                  <div class="model-metric"><span class="key">Presisi</span><span class="val text-success">0.91</span></div>
-                  <div class="model-metric"><span class="key">Recall</span><span class="val text-success">0.86</span></div>
+                  <div class="model-metric"><span class="key">F1-Score</span><span class="val text-success">—</span></div>
+                  <div class="model-metric"><span class="key">AUC-ROC</span><span class="val text-success">—</span></div>
+                  <div class="model-metric"><span class="key">Exclusion Error</span><span class="val text-success">—</span></div>
+                  <div class="model-metric"><span class="key">Inclusion Error</span><span class="val text-success">—</span></div>
+                  <div class="model-metric"><span class="key">Presisi</span><span class="val text-success">—</span></div>
+                  <div class="model-metric"><span class="key">Recall</span><span class="val text-success">—</span></div>
                 </div>
               </div>
             </div>
@@ -118,23 +117,25 @@
           <div class="card">
             <div class="card-header">
               <div class="card-title">Insight Utama</div>
-              <span class="badge badge-blue">Terbaru</span>
             </div>
             <div class="card-body" id="insights-panel"></div>
           </div>
         </div>
 
-        <!-- Row 3: DTSEN progress + Quick actions -->
+        <!-- Row 3: Data limits + Quick actions -->
         <div class="grid-2">
           <div class="card">
             <div class="card-header">
               <div>
-                <div class="card-title">Progress DTSEN per Provinsi</div>
-                <div class="card-subtitle">Inpres No. 4 Tahun 2025 - pembaruan data nasional</div>
+                <div class="card-title">Batas Data</div>
+                <div class="card-subtitle">Baca sebelum memakai angka di halaman ini</div>
               </div>
-              <span class="badge badge-green">Aktif</span>
             </div>
-            <div class="card-body" id="dtsen-progress"></div>
+            <div class="card-body" style="font-size:.84rem;color:var(--text-2);line-height:1.7;">
+              <p style="margin-bottom:10px;">Rumah tangga di sini sintetis. Kami membangkitkannya dari distribusi Susenas 2025 dan DHS 2017, lalu menghitung skor kedua metode pada data itu.</p>
+              <p style="margin-bottom:10px;">Skor tinggi berarti model mengenali pola generator. Akurasi pada rumah tangga nyata belum diuji.</p>
+              <p>Exclusion error dihitung dari rumah tangga layak. Inclusion error dihitung dari rumah tangga tidak layak.</p>
+            </div>
           </div>
 
           <div class="card">
@@ -165,8 +166,8 @@
     </div>
   </div>
   <div id="toast-container"></div>
-  <script src="js/data.js?v=3"></script>
-  <script src="js/app.js?v=4"></script>
+  <script src="js/data.js?v=5"></script>
+  <script src="js/app.js?v=5"></script>
   <script>
   document.addEventListener("DOMContentLoaded", async function() {
     document.getElementById("sidebar-mount").innerHTML = App.buildSidebar("dashboard");
@@ -179,19 +180,12 @@
       `<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>`,
     ];
 
-    // Guest accounts see synthetic demo data; real accounts use live data only.
+    // Guests see the stored evaluation; other accounts see only their own analysed data.
     const guest = App.isGuest();
-    const NO_DATA = "Belum ada data tersedia.";
-    const emptyPanel = (id, msg) => {
-      const el = document.getElementById(id);
-      if (el) el.innerHTML =
-        '<div style="padding:32px 16px;text-align:center;color:var(--text-3);font-size:.85rem;">' + (msg || NO_DATA) + '</div>';
-    };
-    // The dashboard shows national reference figures as demo content for guests only.
-    // Real accounts get empty states — these stats are generic, not derived from their data.
-    const fetchOr = async (apiFn, fallback) => {
-      if (!guest) return null;
-      try { return await apiFn(); } catch (e) { return fallback; }
+    const NO_DATA = "Belum ada data. Jalankan analisis terlebih dahulu.";
+    const emptyPanel = (id) => {
+      document.getElementById(id).innerHTML =
+        '<div style="padding:32px 16px;text-align:center;color:var(--text-3);font-size:.85rem;">' + NO_DATA + '</div>';
     };
 
     function setCardTitle(elId, title, subtitle) {
@@ -230,7 +224,9 @@
         </div>`).join("");
 
       // Repurpose the trend card as the session's decile distribution.
-      setCardTitle("trend-chart", "Distribusi Desil — Sesi Anda", "Desil aktual (DTSEN) vs prediksi ML-PMT");
+      setCardTitle("trend-chart", "Distribusi Desil, Sesi Anda", "Semua rumah tangga vs yang dinilai layak oleh ML-PMT, per desil aktual");
+      document.getElementById("legend-a").textContent = "Semua rumah tangga";
+      document.getElementById("legend-b").textContent = "Layak menurut ML-PMT";
       App.drawBarChart(document.getElementById("trend-chart"),
         ["D1","D2","D3","D4","D5","D6","D7","D8","D9","D10"],
         [{ data: dd.actual || dd.pmt || [] }, { data: dd.ml || [] }],
@@ -283,7 +279,6 @@
           <div class="insight-text"><h4>${ins.t}</h4><p>${ins.x}</p></div>
         </div>`).join("");
 
-      emptyPanel("dtsen-progress", "Progress DTSEN hanya tersedia pada data nasional.");
     }
 
     // Session mode: a real account with an active analyzed session sees its own
@@ -297,120 +292,76 @@
       } catch (e) { /* session gone/expired — fall through to empty states */ }
     }
 
-    // National stats
-    let NS = await fetchOr(App.fetchNationalStats, EkoData.NATIONAL_STATS);
+    // Guests see the national reference figures and the stored evaluation of the model.
+    let NS = null, CMP = null;
+    if (guest) {
+      try {
+        [NS, CMP] = await Promise.all([App.fetchNationalStats(), App.fetchModelComparison()]);
+      } catch (e) {
+        App.showToast("Data tidak dapat dimuat: " + e.message, "error");
+      }
+    }
+
     const statMeta = [
-      { key: "poorPopulation", label: "Penduduk Miskin",      delta: "-0.46 Jt dari Mar 2024", dir: "down" },
-      { key: "povertyRate",    label: "Tingkat Kemiskinan",   delta: "-0.17 poin dari Mar 2024", dir: "down" },
-      { key: "giniCoef",       label: "Rasio Gini",           delta: "+0.002 dari Mar 2024", dir: "up" },
-      { key: "socialBudget",   label: "Anggaran Bansos 2024", delta: "+12.3% dari 2023", dir: "up" },
+      { key: "poorPopulation", label: "Penduduk Miskin",      note: "BPS, September 2024" },
+      { key: "povertyRate",    label: "Tingkat Kemiskinan",   note: "BPS, September 2024" },
+      { key: "giniCoef",       label: "Rasio Gini",           note: "BPS, September 2024" },
+      { key: "socialBudget",   label: "Anggaran Perlindungan Sosial", note: "APBN 2024" },
     ];
     document.getElementById("stat-grid").innerHTML = statMeta.map((s, i) => `
       <div class="stat-card">
         <div class="stat-label">${icons[i]} ${s.label}</div>
         <div class="stat-value">${NS ? NS[s.key] : "—"}</div>
-        ${NS ? `<div class="stat-delta ${s.dir === 'down' ? 'down' : 'up'}">
-          <svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="${s.dir === 'down' ? 'M12 5v14M5 12l7 7 7-7' : 'M12 19V5M5 12l7-7 7 7'}"/></svg>
-          ${s.delta}
-        </div>` : `<div class="stat-delta" style="color:var(--text-3);">Belum ada data</div>`}
+        <div class="stat-delta" style="color:var(--text-3);">${NS ? s.note : "Belum ada data"}</div>
       </div>`).join("");
 
-    // Trend chart
-    let trend = await fetchOr(App.fetchTrendStats, EkoData.MONTHLY_TREND);
-    if (trend && trend.length) {
-      App.drawLineChart(document.getElementById("trend-chart"),
-        trend.map(d => d.month),
-        [{ data: trend.map(d => d.exclusion) }, { data: trend.map(d => d.inclusion) }],
-        { colors: ["#DC2626", "#2563EB"] });
-    } else {
-      const c = document.getElementById("trend-chart");
-      if (c) c.parentElement.innerHTML =
-        '<div style="display:flex;align-items:center;justify-content:center;height:260px;color:var(--text-3);font-size:.85rem;">' + NO_DATA + '</div>';
-    }
-
-    // Model comparison — patch static HTML values
-    let CMP = await fetchOr(App.fetchModelComparison, EkoData.ACCURACY_COMPARISON);
-    const pmtVals = document.querySelectorAll(".model-col:first-child .model-metric .val");
-    const mlVals  = document.querySelectorAll(".model-col:last-child  .model-metric .val");
-    const fillModel = (cells, m) => {
-      if (cells.length < 4) return;
-      if (m) {
-        cells[0].textContent = m.f1;
-        cells[1].textContent = m.auc;
-        cells[2].textContent = m.exclusionErr + "%";
-        cells[3].textContent = m.inclusionErr + "%";
-      } else {
-        cells.forEach(c => { c.textContent = "—"; });
-      }
-    };
-    fillModel(pmtVals, CMP && CMP.pmt);
-    fillModel(mlVals,  CMP && CMP.ml);
-
-    // Province ranking — demo content, guest only
-    let provinces = null;
-    if (guest) {
-      try {
-        const ap = await App.fetchProvinces();
-        provinces = (ap && ap.length) ? ap.map(p => ({ name: p.name, povertyRate: p.povertyRate }))
-                                      : EkoData.PROVINCES.map(p => ({ name: p.name, povertyRate: p.povertyRate }));
-      } catch (e) {
-        provinces = EkoData.PROVINCES.map(p => ({ name: p.name, povertyRate: p.povertyRate }));
-      }
-    }
-    if (provinces) {
-      const ranked = [...provinces].sort((a, b) => b.povertyRate - a.povertyRate).slice(0, 6);
-      document.getElementById("province-ranking").innerHTML = ranked.map((p, i) => `
-        <div class="province-row">
-          <div class="province-rank">${i+1}</div>
-          <div class="province-name">${p.name}</div>
-          <div class="province-bar">
-            <div class="progress-bar"><div class="progress-fill ${p.povertyRate > 15 ? 'red' : p.povertyRate > 10 ? 'yellow' : ''}" style="width:${Math.min(100, p.povertyRate * 3)}%"></div></div>
-          </div>
-          <div class="province-val">${p.povertyRate}%</div>
-        </div>`).join("");
-    } else {
+    if (!CMP) {
+      document.getElementById("trend-chart").parentElement.innerHTML =
+        '<div style="display:flex;align-items:center;justify-content:center;height:200px;color:var(--text-3);font-size:.85rem;">' + NO_DATA + '</div>';
       emptyPanel("province-ranking");
-    }
-
-    // Insights — synthetic narrative, demo (guest) only
-    if (guest) {
-      const insights = [
-        { color: "#FEE2E2", iconColor: "#DC2626", title: "Exclusion error Papua Pegunungan tertinggi", text: "32.97% tingkat kemiskinan dengan 64.3% rumah tangga tanpa akses listrik - anomali terbanyak terdeteksi model." },
-        { color: "#FFFBEB", iconColor: "#D97706", title: "Proyeksi PHK Massal meningkatkan mis-targeting 38%", text: "Proyeksi dampak PHK manufaktur di Jawa Barat menunjukkan PMT konvensional hanya mendeteksi 51% dari kelompok yang seharusnya menerima bansos." },
-        { color: "#F0FDF4", iconColor: "#16A34A", title: "ML-PMT kurangi exclusion error hingga 48%", text: "Dari 28.4% menjadi 14.7% dalam kondisi baseline - konsisten dengan temuan riset University of Groningen 2025." },
-      ];
-      const insIcons = [
-        `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>`,
-        `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 8v4"/><path d="M12 16h.01"/></svg>`,
-        `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><path d="m9 11 3 3L22 4"/></svg>`,
-      ];
-      document.getElementById("insights-panel").innerHTML = insights.map((ins, i) => `
-        <div class="insight-item">
-          <div class="insight-icon" style="background:${ins.color};color:${ins.iconColor};">${insIcons[i]}</div>
-          <div class="insight-text"><h4>${ins.title}</h4><p>${ins.text}</p></div>
-        </div>`).join("");
-    } else {
       emptyPanel("insights-panel");
+      return;
     }
 
-    // DTSEN progress — synthetic, demo (guest) only
-    if (guest) {
-      const dtsen = [
-        { prov: "DKI Jakarta", pct: 98 }, { prov: "Jawa Barat", pct: 91 },
-        { prov: "Jawa Tengah", pct: 88 }, { prov: "Jawa Timur", pct: 85 },
-        { prov: "Bali", pct: 83 },        { prov: "Sumatera Utara", pct: 79 },
-        { prov: "Kalimantan Timur", pct: 74 }, { prov: "Sulawesi Selatan", pct: 72 },
-        { prov: "Aceh", pct: 63 },        { prov: "Nusa Tenggara Timur", pct: 58 },
-        { prov: "Maluku", pct: 44 },      { prov: "Papua Pegunungan", pct: 34 },
-      ];
-      document.getElementById("dtsen-progress").innerHTML = dtsen.map(d => `
-        <div style="margin-bottom:12px;">
-          <div class="progress-label"><span>${d.prov}</span><span>${d.pct}%</span></div>
-          <div class="progress-bar"><div class="progress-fill ${d.pct < 50 ? 'red' : d.pct < 80 ? 'yellow' : 'green'}" style="width:${d.pct}%"></div></div>
-        </div>`).join("");
-    } else {
-      emptyPanel("dtsen-progress");
-    }
+    const scen = [["normal", "Normal"], ["phk", "PHK Massal"], ["bencana", "Pasca-Bencana"]];
+    App.drawBarChart(document.getElementById("trend-chart"),
+      scen.map(s => s[1]),
+      [{ data: scen.map(s => CMP.byScenario[s[0]].pmt.exclusionErr) },
+       { data: scen.map(s => CMP.byScenario[s[0]].ml.exclusionErr) }],
+      { colors: ["#9CA3AF", "#2563EB"] });
+
+    const num = (x, dec) => x == null ? "—" : App.fmtNum(x, dec);
+    const fillModel = (selector, m) => {
+      const cells = document.querySelectorAll(selector + " .model-metric .val");
+      [num(m.f1, 3), num(m.auc, 3), num(m.exclusionErr, 1) + "%", num(m.inclusionErr, 1) + "%",
+       num(m.precision, 3), num(m.recall, 3)].forEach((v, i) => { cells[i].textContent = v; });
+    };
+    fillModel(".model-col:first-child", CMP.pmt);
+    fillModel(".model-col:last-child", CMP.ml);
+
+    const ranked = Object.entries(CMP.byProvince)
+      .sort((a, b) => b[1].pmt.exclusionErr - a[1].pmt.exclusionErr).slice(0, 6);
+    document.getElementById("province-ranking").innerHTML = ranked.map(([name, e], i) => `
+      <div class="province-row">
+        <div class="province-rank">${i + 1}</div>
+        <div class="province-name">${name}</div>
+        <div class="province-bar">
+          <div class="progress-bar"><div class="progress-fill" style="width:${Math.min(100, e.pmt.exclusionErr * 3)}%"></div></div>
+        </div>
+        <div class="province-val">${num(e.pmt.exclusionErr, 1)}%</div>
+      </div>`).join("");
+
+    const insights = [
+      { color: "#F3F4F6", iconColor: "#6B7280", title: "Pada kondisi normal, keduanya hampir sama", text: `Exclusion error ML-PMT ${num(CMP.byScenario.normal.ml.exclusionErr, 1)}% dan PMT ${num(CMP.byScenario.normal.pmt.exclusionErr, 1)}%.` },
+      { color: "#FFFBEB", iconColor: "#D97706", title: "Selisih terbesar ada pada rumah tangga yang terkena guncangan", text: `PMT melewatkan ${num(CMP.shock.pmtExclusionErr, 1)}% rumah tangga layak yang terkena simulasi PHK atau bencana. ML-PMT melewatkan ${num(CMP.shock.mlExclusionErr, 1)}%.` },
+      { color: "#EFF6FF", iconColor: "#2563EB", title: "Diuji pada data sintetis", text: `Angka berasal dari ${App.fmtNum(CMP.nTest)} rumah tangga sintetis yang tidak dipakai saat pelatihan.` },
+    ];
+    const dot = '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="m19 9-5 5-4-4-3 3"/></svg>';
+    document.getElementById("insights-panel").innerHTML = insights.map(ins => `
+      <div class="insight-item">
+        <div class="insight-icon" style="background:${ins.color};color:${ins.iconColor};">${dot}</div>
+        <div class="insight-text"><h4>${ins.title}</h4><p>${ins.text}</p></div>
+      </div>`).join("");
   });
 </script>
 

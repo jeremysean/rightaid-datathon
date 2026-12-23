@@ -1,10 +1,16 @@
 """Loads both models once at startup; runs eligibility + anomaly inference."""
+import json
 import pickle
 import numpy as np
 import pandas as pd
 from sklearn.metrics import accuracy_score, f1_score, roc_auc_score
 
 from config import settings
+
+# Same numbering as training, where all provinces are present and sorted by name.
+# Category codes would give every single-province dataset the number 0.
+with open(settings.PROVINCE_CONFIG_PATH, encoding="utf-8") as _f:
+    PROVINCE_INDEX = {name: i for i, name in enumerate(sorted(json.load(_f)))}
 
 # ── Feature engineering (mirrors rerun_pipeline.py) ──────────────────────────
 EMP_MAP     = {2: 0, 1: 1, 3: 2, 0: 3}
@@ -40,7 +46,7 @@ def _engineer(df: pd.DataFrame) -> pd.DataFrame:
     e['shelter_collapse_flag'] = (
         (e['floor_quality'] <= 1) & (e['water_quality'] <= 1) & (e['toilet_quality'] <= 1)
     ).astype(int)
-    e['province_id']        = e['province'].astype('category').cat.codes.astype('int32')
+    e['province_id']        = e['province'].map(PROVINCE_INDEX).fillna(-1).astype('int32')
     e['urban_x_pendidikan'] = e['is_urban_bin'] * e['pendidikan_kepala_keluarga']
     e['urban_x_aset_score'] = e['is_urban_bin'] * e['aset_score']
     e['housing_x_assets']   = e['housing_quality_composite'] * e['aset_score']
@@ -84,6 +90,7 @@ FEATURES         = _elig_pack['features']
 _model_elig      = _elig_pack['model']
 _threshold_elig  = _elig_pack['threshold']
 _model_anom      = _anom_pack['model']
+_threshold_anom  = _anom_pack.get('threshold', 0.5)
 
 
 def run(df: pd.DataFrame) -> dict:
@@ -95,7 +102,7 @@ def run(df: pd.DataFrame) -> dict:
     pred_elig = (prob_elig >= _threshold_elig).astype(int)
 
     prob_anom = _model_anom.predict_proba(X)[:, 1]
-    pred_anom = (prob_anom >= 0.5).astype(int)
+    pred_anom = (prob_anom >= _threshold_anom).astype(int)
 
     y_actual  = eng['bottom40'].values
     pmt_pred  = (eng['desil_pmt_konvensional'].values <= 4).astype(int)

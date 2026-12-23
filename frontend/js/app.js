@@ -46,12 +46,42 @@ var API_BASE = (function() {
   if (h === "localhost" || h === "127.0.0.1" || h.startsWith("192.168") || h === "") {
     return "http://localhost:8000";
   }
-  // Production: set this to your Azure App Service URL after deploy
-  return window.RIGHTAID_API_URL || "https://rightaid-api.azurewebsites.net";
+  // Elsewhere, set window.RIGHTAID_API_URL before this script. Without it only the recorded demo runs.
+  return window.RIGHTAID_API_URL || "";
 })();
+
+/* Demo mode: replay responses recorded from the real API (demo/demo.json) when no backend answers. */
+var _demo = null;
+function loadDemo() {
+  _demo = _demo || fetch("demo/demo.json").then(function(r) { return r.json(); });
+  return _demo;
+}
+
+function demoCall(path, opts) {
+  return loadDemo().then(function(d) {
+    var body = typeof opts.body === "string" ? JSON.parse(opts.body) : {};
+    var sid = (path.match(/demo-(\w+)/) || [])[1] || String(body.session_id || "").replace("demo-", "");
+    if (path === "/api/stats/national") return d.national;
+    if (path === "/api/model/comparison") return d.comparison;
+    if (path === "/api/provinces") return d.provinces;
+    if (path === "/api/generate") {
+      if (body.province_id !== d.province) {
+        throw new Error("Demo ini hanya merekam " + d.province + ". Jalankan backend untuk provinsi lain.");
+      }
+      return d.sessions[body.scenario].generate;
+    }
+    var s = d.sessions[sid];
+    if (s && path.indexOf("/api/predict/") === 0) return s.predict;
+    if (s && path.indexOf("/api/shap/") === 0) return s.shap[decodeURIComponent(path.split("/").pop())];
+    if (s && path.indexOf("/api/data/") === 0) return s.data;
+    if (s && path === "/api/policy-brief") return s.brief;
+    throw new Error("Fitur ini memerlukan backend.");
+  });
+}
 
 function apiCall(path, opts) {
   opts = opts || {};
+  if (SESSION.demo) return demoCall(path, opts);
   var token = sessionStorage.getItem("rightaid_token");
   var isFormData = opts.body instanceof FormData;
   var headers = Object.assign({}, opts.headers || {});
@@ -72,10 +102,15 @@ function apiCall(path, opts) {
 
 /* Auth */
 function loginAPI(email, pwd) {
+  SESSION.demo = false;
+  if (!API_BASE) return Promise.reject(new TypeError("No backend configured"));
+  var abort = new AbortController();
+  var timer = setTimeout(function() { abort.abort(); }, 6000);
   return apiCall("/api/auth/login", {
     method: "POST",
-    body: JSON.stringify({ email: email, password: pwd })
-  }).then(function(data) {
+    body: JSON.stringify({ email: email, password: pwd }),
+    signal: abort.signal
+  }).finally(function() { clearTimeout(timer); }).then(function(data) {
     sessionStorage.setItem("rightaid_token", data.token);
     return data;
   });
@@ -83,7 +118,6 @@ function loginAPI(email, pwd) {
 
 /* Stats */
 function fetchNationalStats() { return apiCall("/api/stats/national"); }
-function fetchTrendStats()    { return apiCall("/api/stats/trend"); }
 function fetchModelComparison() { return apiCall("/api/model/comparison"); }
 function fetchProvinces()    { return apiCall("/api/provinces"); }
 
@@ -104,6 +138,7 @@ function apiUpload(file, provinceId, scenario) {
 }
 
 function apiDownloadTemplate() {
+  if (SESSION.demo) return Promise.reject(new Error("Backend diperlukan"));
   var token = sessionStorage.getItem("rightaid_token");
   return fetch(API_BASE + "/api/upload/template", {
     headers: token ? { "Authorization": "Bearer " + token } : {}
@@ -118,6 +153,7 @@ function fetchData(sessionId, page, limit) {
 }
 
 function exportDataCSV(sessionId) {
+  if (SESSION.demo) return Promise.reject(new Error("Backend diperlukan"));
   var token = sessionStorage.getItem("rightaid_token");
   return fetch(API_BASE + "/api/data/" + sessionId + "/export", {
     headers: token ? { "Authorization": "Bearer " + token } : {}
@@ -142,9 +178,26 @@ function apiPolicyBrief(sessionId, provinceId, scenario) {
   });
 }
 
+/* Generate a session for a province and scenario, and remember what it holds. */
+function startSession(province, scenario) {
+  var pct = scenario === "normal" ? 0 : (SESSION.anomalyPct || 15) / 100;
+  return apiGenerate(province, scenario, pct, 5000).then(function(resp) {
+    rememberSession(resp);
+    return resp;
+  });
+}
+
+function rememberSession(resp) {
+  SESSION.lastSessionId = resp.session_id;
+  SESSION.sessionProvince = resp.province_id;
+  SESSION.sessionScenario = resp.scenario;
+  saveSession();
+}
+
 /* Session state */
 var SESSION = {
-  user: { name: "Analis Kebijakan", role: "Kemensos RI", email: "guest@rightaid" },
+  user: { name: "Tamu", role: "guest", email: "guest@rightaid.id" },
+  demo: false,
   province: null,
   scenario: "normal",
   anomalyPct: 15,
@@ -165,8 +218,7 @@ function loadSession() {
   } catch(e) {}
 }
 
-/* Guest accounts get synthetic demo data; real accounts use live data only.
-   Checked by both email and role since API and offline login report them differently. */
+/* Guest accounts analyse synthetic households; other accounts upload their own data. */
 function isGuest() {
   var u = SESSION.user || {};
   var email = (u.email || "").toLowerCase();
@@ -257,6 +309,7 @@ function buildTopbar(title, actions) {
     '<div class="topbar-title">' + title + '</div>',
     '</div>',
     '<div class="topbar-actions">' + actions,
+    SESSION.demo ? '<span class="badge badge-yellow" title="Backend tidak aktif. Halaman ini memutar respons yang direkam dari API.">Demo rekaman</span>' : '',
     themeToggleButton(),
     '<button class="btn btn-secondary btn-sm" onclick="App.logout()">' + iconLogout + ' Logout</button>',
     '</div></header>'
@@ -281,12 +334,16 @@ function getCanvasWidth(canvas, fallback) {
 }
 /* Auto-redraw on resize */
 function watchCanvas(canvas, drawFn) {
+  // A canvas keeps only its latest drawing, so a redraw never brings back old data.
+  var watched = !!canvas._draw;
+  canvas._draw = drawFn;
   drawFn(canvas);
-  _redraws.push(function() { drawFn(canvas); });
+  if (watched) return;
+  _redraws.push(function() { canvas._draw(canvas); });
   if (typeof ResizeObserver !== "undefined" && canvas.parentElement) {
     var ro = new ResizeObserver(function() {
       var newW = canvas.parentElement.clientWidth;
-      if (newW && newW !== canvas.width) { canvas.width = newW; drawFn(canvas); }
+      if (newW && newW !== canvas.width) { canvas.width = newW; canvas._draw(canvas); }
     });
     ro.observe(canvas.parentElement);
   }
@@ -303,7 +360,7 @@ function _drawBar(canvas, labels, datasets, opts) {
   var colors = opts.colors || ["#2563EB", "#DC2626", "#16A34A"];
   var allVals = [];
   datasets.forEach(function(d) { d.data.forEach(function(v) { allVals.push(v); }); });
-  var maxVal = Math.max.apply(null, allVals) * 1.15;
+  var maxVal = (Math.max.apply(null, allVals) || 1) * 1.15;
   var axisColor = cssVar("--chart-axis", "#9CA3AF");
   var gridColor = cssVar("--chart-grid", "#E5E7EB");
   ctx.clearRect(0, 0, w, h);
@@ -424,8 +481,7 @@ loadSession();
     return;
   }
   if (!sessionStorage.getItem("rightaid_session")) {
-    SESSION.user     = { name: "Analis Kebijakan", role: "Kemensos RI", email: "guest@rightaid" };
-    SESSION.province = SESSION.province || "JB";
+    SESSION.province = SESSION.province || "Jawa Barat";
     SESSION.scenario = SESSION.scenario || "normal";
     SESSION.anomalyPct = SESSION.anomalyPct || 15;
     saveSession();
@@ -455,9 +511,10 @@ window.App = {
   apiCall: apiCall,
   loginAPI: loginAPI,
   fetchNationalStats: fetchNationalStats,
-  fetchTrendStats: fetchTrendStats,
   fetchModelComparison: fetchModelComparison,
   fetchProvinces: fetchProvinces,
+  startSession: startSession,
+  rememberSession: rememberSession,
   apiGenerate: apiGenerate,
   apiUpload: apiUpload,
   apiDownloadTemplate: apiDownloadTemplate,

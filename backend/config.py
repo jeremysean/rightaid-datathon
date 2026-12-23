@@ -26,6 +26,8 @@ class Settings(BaseSettings):
     MODEL_ELIGIBILITY_PATH: str = str(_REPO / "model" / "output" / "xgboost_eligibility_v3.pkl")
     MODEL_ANOMALY_PATH: str = str(_REPO / "model" / "output" / "xgboost_anomaly_v2.pkl")
 
+    EVALUATION_REPORT_PATH: str = str(_REPO / "model" / "output" / "evaluation_report_v3.json")
+
     model_config = {"env_file": _ENV_FILE}
 
 
