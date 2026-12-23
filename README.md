@@ -14,6 +14,8 @@
 
 2nd place, Datathon, AI Impact Challenge 2026 by Dicoding and Microsoft Elevate
 
+**[Open the live demo](https://rightaid.pages.dev)**
+
 </div>
 
 ![RightAid dashboard with national poverty figures, exclusion error for three scenarios, and scores of both methods](docs/images/dashboard.png)
@@ -37,7 +39,7 @@ All household records are synthetic. Household-level aid data is not public, so 
 - **Households to check:** up to 50 records that PMT missed or that a shock affected, with the SHAP value of each feature.
 - **Your own file:** upload CSV or JSON in the format of a downloadable template.
 - **Policy brief:** a draft in Indonesian, written by Azure OpenAI if you configure it, or filled from a template.
-- **Recorded demo:** without a backend, the guest account replays API responses recorded for West Java.
+- **Recorded demo:** without a backend, the pages replay API responses recorded for West Java. This is what the [live demo](https://rightaid.pages.dev) runs.
 
 ## How it works
 
@@ -172,7 +174,7 @@ Nine tests cover the error definitions, province codes, scoring, SHAP, the polic
 - **Uploaded files** without PMT deciles get them from fixed score bands, so they are less exact than for generated data.
 - **Demo security.** Passwords are stored as plain text and any logged-in user who knows a session ID can open that session. Do not upload real household data.
 - **Sessions live in memory** and are lost on restart.
-- **No public deployment** is running at the moment.
+- **The live demo is a recording.** It covers West Java in all three scenarios. Other provinces and uploads need the backend, which has no public deployment.
 
 ## Team
 

@@ -20,3 +20,13 @@ On localhost the pages call `http://localhost:8000`. Elsewhere they call `window
 ## Demo mode
 
 If the API does not answer, the guest account opens recorded responses and the top bar shows "Demo rekaman". The recording covers Jawa Barat in all three scenarios. Other provinces and uploads need the backend.
+
+On a public host without `window.RIGHTAID_API_URL`, the login form is replaced by one button that opens the demo.
+
+## Deploy the demo
+
+The [live demo](https://rightaid.pages.dev) runs on Cloudflare Pages. `_headers` holds the response headers. From this folder:
+
+```bash
+npx wrangler pages deploy . --project-name rightaid --branch main
+```
