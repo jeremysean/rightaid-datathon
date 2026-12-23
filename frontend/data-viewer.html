@@ -6,7 +6,7 @@
   <title>Data Viewer - RightAid</title>
   <meta name="description" content="Data Viewer RightAid untuk melihat eksplorasi profil rumah tangga dan deteksi mis-targeting per provinsi." />
   <link rel="icon" href="favicon.svg" type="image/svg+xml" />
-  <link rel="stylesheet" href="css/style.css" />
+  <link rel="stylesheet" href="css/style.css?v=6" />
   <style>
     .viewer-header { display:flex; align-items:flex-start; justify-content:space-between; flex-wrap:wrap; gap:20px; }
     .prov-stats { display:grid; grid-template-columns:repeat(4,1fr); gap:12px; margin-top:20px; }
@@ -95,8 +95,8 @@
   </div>
   
   <div id="toast-container"></div>
-  <script src="js/data.js?v=5"></script>
-  <script src="js/app.js?v=5"></script>
+  <script src="js/data.js?v=6"></script>
+  <script src="js/app.js?v=6"></script>
   <script>
     document.addEventListener("DOMContentLoaded", function() {
       document.getElementById("sidebar-mount").innerHTML = App.buildSidebar("generator");

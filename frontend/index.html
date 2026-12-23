@@ -6,7 +6,7 @@
   <title>RightAid - Login</title>
   <meta name="description" content="RightAid: Platform ML untuk deteksi mis-targeting bantuan sosial Indonesia berbasis data BPS." />
   <link rel="icon" href="favicon.svg" type="image/svg+xml" />
-  <link rel="stylesheet" href="css/style.css" />
+  <link rel="stylesheet" href="css/style.css?v=6" />
   <style>
     .login-left-bg {
       position: relative;
@@ -88,10 +88,11 @@
           <div class="name">Right<span>Aid</span></div>
         </div>
 
-        <h2 style="font-size:1.2rem;font-weight:800;margin-bottom:4px;">Masuk ke akun Anda</h2>
-        <p style="font-size:.82rem;color:var(--text-2);margin-bottom:28px;">Masukkan kredensial Anda untuk mengakses platform.</p>
+        <h2 id="login-title" style="font-size:1.2rem;font-weight:800;margin-bottom:4px;">Masuk ke akun Anda</h2>
+        <p id="login-sub" style="font-size:.82rem;color:var(--text-2);margin-bottom:28px;">Masukkan kredensial Anda untuk mengakses platform.</p>
 
         <form id="login-form" onsubmit="handleLogin(event)">
+          <div id="login-fields">
           <div class="form-group">
             <label class="form-label" for="email">Email</label>
             <input id="email" class="form-control" type="email" placeholder="nama@instansi.go.id" value="guest@rightaid.id" autocomplete="email" required />
@@ -105,6 +106,7 @@
               </button>
             </div>
             <div class="error-msg" id="error-msg">Email atau password salah.</div>
+          </div>
           </div>
 
           <button type="submit" id="login-btn" class="btn btn-primary w-full" style="justify-content:center;height:42px;margin-top:8px;">
@@ -122,9 +124,17 @@
   </div>
 
   <div id="toast-container"></div>
-  <script src="js/data.js?v=5"></script>
-  <script src="js/app.js?v=5"></script>
+  <script src="js/data.js?v=6"></script>
+  <script src="js/app.js?v=6"></script>
   <script>
+    // Without a backend there is nothing to log in to, so offer the recorded demo only.
+    if (!App.hasBackend) {
+      document.getElementById("login-fields").style.display = "none";
+      document.getElementById("login-title").textContent = "Demo RightAid";
+      document.getElementById("login-sub").textContent = "Demo ini memutar respons yang direkam dari API untuk Jawa Barat. Semua data rumah tangga bersifat sintetis.";
+      document.getElementById("btn-text").textContent = "Buka demo";
+    }
+
     function togglePwd() {
       const inp = document.getElementById("password");
       inp.type = inp.type === "password" ? "text" : "password";
@@ -178,7 +188,7 @@
       App.SESSION.user = userData;
       App.SESSION.lastSessionId = null;
       App.SESSION.sessionProvince = App.SESSION.sessionScenario = null;
-      App.SESSION.province = null;
+      App.SESSION.province = App.SESSION.demo ? App.DEMO_PROVINCE : null;
       App.SESSION.scenario = "normal";
       App.SESSION.generated = false;
       App.saveSession();

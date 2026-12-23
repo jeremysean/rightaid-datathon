@@ -51,6 +51,7 @@ var API_BASE = (function() {
 })();
 
 /* Demo mode: replay responses recorded from the real API (demo/demo.json) when no backend answers. */
+var DEMO_PROVINCE = "Jawa Barat";
 var _demo = null;
 function loadDemo() {
   _demo = _demo || fetch("demo/demo.json").then(function(r) { return r.json(); });
@@ -472,6 +473,10 @@ function renderSHAP(container, shapData) {
 }
 /* Synchronous init - runs immediately when script is parsed */
 loadSession();
+// The recording holds one province, so the demo offers only that one.
+if (SESSION.demo && window.EkoData) {
+  EkoData.PROVINCES = EkoData.PROVINCES.filter(function(p) { return p.id === DEMO_PROVINCE; });
+}
 (function() {
   var isDeployed = window.location.protocol === "https:";
   var path = window.location.pathname;
@@ -525,6 +530,8 @@ window.App = {
   apiPolicyBrief: apiPolicyBrief,
   saveSession: saveSession,
   loadSession: loadSession,
+  DEMO_PROVINCE: DEMO_PROVINCE,
+  hasBackend: !!API_BASE,
   isGuest: isGuest,
   goTo: goTo,
   logout: logout,

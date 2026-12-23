@@ -394,4 +394,9 @@ tbody tr:hover { background: var(--bg); }
   .login-right { width: 100%; border-left: none; }
   .scenario-grid { grid-template-columns: 1fr; }
   .grid-2, .grid-3 { grid-template-columns: 1fr; }
+  .page-body .metric-row, .page-body .prov-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .page-body .comparison-grid { grid-template-columns: minmax(0, 1fr); }
+  .page-body .viewer-header > div { flex: 1 1 100% !important; min-width: 0 !important; }
+  .table-container { overflow-x: auto; }
 }
+[data-theme="dark"] .toast:not(.success):not(.error) { background: var(--surface-2); color: var(--text); border: 1px solid var(--border); }
